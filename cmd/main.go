@@ -2,10 +2,10 @@ package main
 
 import (
 	"fmt"
-	"hot-coffee/internal/dal"
-	"hot-coffee/internal/handler"
-	"hot-coffee/internal/service"
-	"hot-coffee/internal/start"
+	"frappuccino/internal/dal"
+	"frappuccino/internal/handler"
+	"frappuccino/internal/service"
+	"frappuccino/internal/start"
 	"log/slog"
 	"net/http"
 	"strconv"

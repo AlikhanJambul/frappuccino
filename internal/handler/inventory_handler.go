@@ -3,9 +3,9 @@ package handler
 import (
 	"encoding/json"
 	"fmt"
-	. "hot-coffee/internal/handler/utils"
-	"hot-coffee/internal/service"
-	"hot-coffee/models"
+	. "frappuccino/internal/handler/utils"
+	"frappuccino/internal/service"
+	"frappuccino/models"
 	"log/slog"
 	"net/http"
 )

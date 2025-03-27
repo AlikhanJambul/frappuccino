@@ -1,9 +1,9 @@
 package service
 
 import (
-	"hot-coffee/internal/dal"
-	"hot-coffee/internal/errorHandle"
-	"hot-coffee/models"
+	"frappuccino/internal/dal"
+	"frappuccino/internal/errorHandle"
+	"frappuccino/models"
 )
 
 type MenuService interface {

@@ -3,8 +3,8 @@ package utils
 import (
 	"encoding/json"
 	"fmt"
-	"hot-coffee/internal/errorHandle"
-	"hot-coffee/models"
+	"frappuccino/internal/errorHandle"
+	"frappuccino/models"
 	"net/http"
 )
 

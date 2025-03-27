@@ -2,31 +2,31 @@
   {
     "ingredient_id": "espresso_shot",
     "name": "Espresso Shot",
-    "quantity": 489,
+    "quantity": 500,
     "unit": "shots"
   },
   {
     "ingredient_id": "milk",
     "name": "Milk",
-    "quantity": 3600,
+    "quantity": 5000,
     "unit": "ml"
   },
   {
     "ingredient_id": "flour",
     "name": "Flour",
-    "quantity": 9000,
+    "quantity": 10000,
     "unit": "g"
   },
   {
     "ingredient_id": "blueberries",
     "name": "Blueberries",
-    "quantity": 1800,
+    "quantity": 2000,
     "unit": "g"
   },
   {
     "ingredient_id": "sugar",
     "name": "Sugar",
-    "quantity": 4700,
+    "quantity": 5000,
     "unit": "g"
   }
 ]

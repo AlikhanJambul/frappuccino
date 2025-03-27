@@ -3,8 +3,8 @@ package dal
 import (
 	"encoding/json"
 	"fmt"
-	"hot-coffee/internal/errorHandle"
-	"hot-coffee/models"
+	"frappuccino/internal/errorHandle"
+	"frappuccino/models"
 	"io/ioutil"
 	"time"
 )

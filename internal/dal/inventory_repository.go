@@ -2,8 +2,8 @@ package dal
 
 import (
 	"encoding/json"
-	"hot-coffee/internal/errorHandle"
-	"hot-coffee/models"
+	"frappuccino/internal/errorHandle"
+	"frappuccino/models"
 	"io/ioutil"
 )
 
