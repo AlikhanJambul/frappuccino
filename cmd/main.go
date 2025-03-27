@@ -3,6 +3,7 @@ package main
 import (
 	"fmt"
 	"frappuccino/internal/dal"
+	"frappuccino/internal/db"
 	"frappuccino/internal/handler"
 	"frappuccino/internal/service"
 	"frappuccino/internal/start"
@@ -17,15 +18,21 @@ func main() {
 	start.CreateDir(dirFlag)
 	dal.Directory = dirFlag
 
-	inventoryRepo := dal.NewInventoryRepository(dirFlag + "/inventory.json")
+	psqlDb, err := db.ConnectDb()
+	if err != nil {
+		slog.Error("Не удалось подключится к бд")
+		return
+	}
+
+	inventoryRepo := dal.NewInventoryRepository(psqlDb)
 	inventoryService := service.NewInventoryService(inventoryRepo)
 	inventoryHandler := handler.NewInventoryHandler(inventoryService)
 
-	menuRepo := dal.NewMenuRepository(dirFlag+"/menu_items.json", inventoryRepo)
+	menuRepo := dal.NewMenuRepository(psqlDb, inventoryRepo)
 	menuService := service.NewMenuService(menuRepo)
 	menuHandler := handler.NewMenuHandler(menuService)
 
-	orderRepo := dal.NewOrderRepository(dirFlag + "/orders.json")
+	orderRepo := dal.NewOrderRepository(psqlDb)
 	orderService := service.NewOrderService(orderRepo, menuRepo, inventoryRepo)
 	orderHandler := handler.NewOrderHandler(orderService)
 
