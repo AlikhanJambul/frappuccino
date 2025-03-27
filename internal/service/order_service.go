@@ -37,7 +37,7 @@ func NewOrderService(orderRepo dal.OrderRepository, menuRepo dal.MenuRepository,
 }
 
 func (o *orderService) Create(order models.Order) error {
-	if order.ID != "" || order.CustomerName == "" || len(order.Items) == 0 {
+	if order.CustomerName == "" || len(order.Items) == 0 {
 		return errorHandle.ErrorFormatJson
 	}
 	for _, item := range order.Items {
@@ -93,9 +93,6 @@ func (o *orderService) GetItem(id string) (models.Order, error) {
 }
 
 func (o *orderService) Update(order models.Order, id string) error {
-	if id != order.ID {
-		return errorHandle.ChangeID
-	}
 
 	if order.Status != "" {
 		return errorHandle.ErrorFormatJson

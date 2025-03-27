@@ -1,32 +1,28 @@
 CREATE TYPE order_status AS ENUM ('pending', 'processing', 'completed', 'cancelled');
-CREATE TYPE payment_method AS ENUM ('cash', 'credit_card', 'paypal', 'mobile_payment');
 CREATE TYPE inventory_unit AS ENUM ('kg', 'g', 'liter', 'ml', 'unit');
 
 CREATE TABLE orders (
-                        id SERIAL PRIMARY KEY,
+                        order_id SERIAL PRIMARY KEY,
                         customer_name VARCHAR(255) NOT NULL,
                         total_amount DECIMAL(10, 2) NOT NULL,
                         status order_status DEFAULT 'pending',
-                        payment_method payment_method NOT NULL,
                         created_at TIMESTAMPTZ DEFAULT CURRENT_TIMESTAMP,
                         updated_at TIMESTAMPTZ DEFAULT CURRENT_TIMESTAMP
 );
 
 CREATE TABLE menu_items (
-                            id SERIAL PRIMARY KEY,
+                            product_id SERIAL PRIMARY KEY,
                             name VARCHAR(255) NOT NULL,
                             description TEXT,
                             price DECIMAL(10, 2) NOT NULL,
-                            category VARCHAR(255),
                             created_at TIMESTAMPTZ DEFAULT CURRENT_TIMESTAMP,
                             updated_at TIMESTAMPTZ DEFAULT CURRENT_TIMESTAMP
 );
 
 CREATE TABLE inventory (
-                           id SERIAL PRIMARY KEY,
+                           ingredient_id SERIAL PRIMARY KEY,
                            name VARCHAR(255) NOT NULL,
                            quantity INTEGER NOT NULL,
-                           price DECIMAL(10, 2) NOT NULL,
                            unit inventory_unit,
                            created_at TIMESTAMPTZ DEFAULT CURRENT_TIMESTAMP,
                            updated_at TIMESTAMPTZ DEFAULT CURRENT_TIMESTAMP
@@ -35,10 +31,8 @@ CREATE TABLE inventory (
 CREATE TABLE order_items (
                              id SERIAL PRIMARY KEY,
                              order_id INTEGER REFERENCES orders(id) ON DELETE CASCADE,
-                             menu_item_id INTEGER REFERENCES menu_items(id) ON DELETE CASCADE,
+                             product_id INTEGER REFERENCES menu_items(id) ON DELETE CASCADE,
                              quantity INTEGER NOT NULL,
-                             price DECIMAL(10, 2) NOT NULL,
-                             customization JSONB
 );
 
 CREATE TABLE menu_item_ingredients (

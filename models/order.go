@@ -1,7 +1,6 @@
 package models
 
 type Order struct {
-	ID           string      `json:"order_id"`
 	CustomerName string      `json:"customer_name"`
 	Items        []OrderItem `json:"items"`
 	Status       string      `json:"status"`

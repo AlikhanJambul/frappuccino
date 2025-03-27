@@ -25,7 +25,7 @@ func NewInventoryService(inventoryRepo dal.InventoryRepository) InventoryService
 }
 
 func (i *inventoryService) Create(item models.InventoryItem) error {
-	if item.IngredientID == "" || item.Name == "" || item.Unit == "" {
+	if item.Name == "" || item.Unit == "" {
 		return errorHandle.ErrorFormatJson
 	}
 	if item.Quantity <= 0 {
@@ -53,10 +53,6 @@ func (i *inventoryService) GetItem(id string) (models.InventoryItem, error) {
 }
 
 func (i *inventoryService) Update(item models.InventoryItem, id string) error {
-	if id != item.IngredientID {
-		return errorHandle.ChangeID
-	}
-
 	if item.Quantity <= 0 {
 		return errorHandle.QuantityLessZero
 	}

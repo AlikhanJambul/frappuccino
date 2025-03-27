@@ -25,7 +25,7 @@ func NewMenuService(menuRepo dal.MenuRepository) MenuService {
 }
 
 func (m *menuService) Create(item models.MenuItem) error {
-	if item.ID == "" || item.Name == "" || len(item.Ingredients) == 0 || item.Description == "" {
+	if item.Name == "" || len(item.Ingredients) == 0 || item.Description == "" {
 		return errorHandle.ErrorFormatJson
 	}
 
@@ -54,14 +54,11 @@ func (m *menuService) GetItem(id string) (models.MenuItem, error) {
 }
 
 func (m *menuService) Update(item models.MenuItem, id string) error {
-	if item.ID == "" || item.Name == "" || len(item.Ingredients) == 0 || item.Description == "" {
+	if item.Name == "" || len(item.Ingredients) == 0 || item.Description == "" {
 		return errorHandle.ErrorFormatJson
 	}
 	if item.Price <= 0 {
 		return errorHandle.PriceLessZero
-	}
-	if item.ID != id {
-		return errorHandle.ChangeID
 	}
 	err := m.menuRepo.Update(item, id)
 	return err
