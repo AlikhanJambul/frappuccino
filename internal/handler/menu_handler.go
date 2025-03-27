@@ -2,30 +2,12 @@ package handler
 
 import (
 	"encoding/json"
+	. "hot-coffee/internal/handler/utils"
 	"hot-coffee/internal/service"
 	"hot-coffee/models"
 	"log/slog"
 	"net/http"
 )
-
-type Response struct {
-	Error       string  `json:"error,omitempty"`
-	Message     string  `json:"message,omitempty"`
-	TotalSales  float64 `json:"total_sales,omitempty"`
-	PopularItem string  `json:"popular_item,omitempty"`
-}
-
-type GetListItems struct {
-	Menu      []models.MenuItem      `json:"menu,omitempty"`
-	Inventory []models.InventoryItem `json:"inventory,omitempty"`
-	Orders    []models.Order         `json:"orders,omitempty"`
-}
-
-type GetItems struct {
-	ItemMenu      *models.MenuItem      `json:"Item_Menu,omitempty"`
-	ItemInventory *models.InventoryItem `json:"Item_Inventory,omitempty"`
-	ItemOrders    *models.Order         `json:"Item_Orders,omitempty"`
-}
 
 type MenuHandler struct {
 	service service.MenuService
