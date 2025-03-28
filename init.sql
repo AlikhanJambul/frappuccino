@@ -30,28 +30,28 @@ CREATE TABLE inventory (
 
 CREATE TABLE order_items (
                              id SERIAL PRIMARY KEY,
-                             order_id INTEGER REFERENCES orders(id) ON DELETE CASCADE,
-                             product_id INTEGER REFERENCES menu_items(id) ON DELETE CASCADE,
-                             quantity INTEGER NOT NULL,
+                             order_id INTEGER REFERENCES orders(order_id) ON DELETE CASCADE,
+                             product_id INTEGER REFERENCES menu_items(product_id) ON DELETE CASCADE,
+                             quantity INTEGER NOT NULL
 );
 
 CREATE TABLE menu_item_ingredients (
-                                       menu_item_id INTEGER REFERENCES menu_items(id) ON DELETE CASCADE,
-                                       ingredient_id INTEGER REFERENCES inventory(id) ON DELETE CASCADE,
+                                       menu_item_id INTEGER REFERENCES menu_items(product_id) ON DELETE CASCADE,
+                                       ingredient_id INTEGER REFERENCES inventory(ingredient_id) ON DELETE CASCADE,
                                        quantity INTEGER NOT NULL,
                                        PRIMARY KEY (menu_item_id, ingredient_id)
 );
 
 CREATE TABLE order_status_history (
                                       id SERIAL PRIMARY KEY,
-                                      order_id INTEGER REFERENCES orders(id) ON DELETE CASCADE,
+                                      order_id INTEGER REFERENCES orders(order_id) ON DELETE CASCADE,
                                       status order_status,
                                       changed_at TIMESTAMPTZ DEFAULT CURRENT_TIMESTAMP
 );
 
 CREATE TABLE price_history (
                                id SERIAL PRIMARY KEY,
-                               menu_item_id INTEGER REFERENCES menu_items(id) ON DELETE CASCADE,
+                               menu_item_id INTEGER REFERENCES menu_items(product_id) ON DELETE CASCADE,
                                old_price DECIMAL(10, 2) NOT NULL,
                                new_price DECIMAL(10, 2) NOT NULL,
                                changed_at TIMESTAMPTZ DEFAULT CURRENT_TIMESTAMP
@@ -59,14 +59,14 @@ CREATE TABLE price_history (
 
 CREATE TABLE inventory_transactions (
                                         id SERIAL PRIMARY KEY,
-                                        inventory_id INTEGER REFERENCES inventory(id) ON DELETE CASCADE,
+                                        inventory_id INTEGER REFERENCES inventory(ingredient_id) ON DELETE CASCADE,
                                         quantity_change INTEGER NOT NULL,
                                         transaction_type VARCHAR(50),
                                         transaction_date TIMESTAMPTZ DEFAULT CURRENT_TIMESTAMP
 );
 
 CREATE INDEX idx_order_items_order_id ON order_items(order_id);
-CREATE INDEX idx_order_items_menu_item_id ON order_items(menu_item_id);
+CREATE INDEX idx_order_items_product_id ON order_items(product_id);
 CREATE INDEX idx_menu_item_ingredients_menu_item_id ON menu_item_ingredients(menu_item_id);
 CREATE INDEX idx_menu_item_ingredients_ingredient_id ON menu_item_ingredients(ingredient_id);
 CREATE INDEX idx_order_status_history_order_id ON order_status_history(order_id);
