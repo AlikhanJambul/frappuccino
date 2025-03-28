@@ -28,6 +28,11 @@ func (i *inventoryService) Create(item models.InventoryItem) error {
 	if item.Name == "" || item.Unit == "" {
 		return errorHandle.ErrorFormatJson
 	}
+
+	if item.Unit != "g" && item.Unit != "ml" && item.Unit != "kg" && item.Unit != "liter" && item.Unit != "unit" {
+		return errorHandle.ErrorFormatJson
+	}
+
 	if item.Quantity <= 0 {
 		return errorHandle.QuantityLessZero
 	}
@@ -41,6 +46,7 @@ func (i *inventoryService) GetAll() ([]models.InventoryItem, error) {
 	if err != nil {
 		return nil, err
 	}
+
 	return items, nil
 }
 
@@ -49,6 +55,7 @@ func (i *inventoryService) GetItem(id string) (models.InventoryItem, error) {
 	if err != nil {
 		return item, err
 	}
+
 	return item, nil
 }
 

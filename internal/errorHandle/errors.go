@@ -6,6 +6,7 @@ var (
 	ItemNameExists     = errors.New("Item with this name alredy exists")
 	ItemIdExists       = errors.New("Item with this ID alredy exists")
 	ServerError        = errors.New("Error in server")
+	DbError            = errors.New("Error in DB")
 	ErrorFormatJson    = errors.New("Invalid format JSON")
 	EmptyFile          = errors.New("Menu has not items")
 	NotFoundID         = errors.New("Item with this ID does not exists ")
@@ -25,7 +26,7 @@ func CheckErrors(e error) int {
 	if e == IdOrder || e == ItemNameExists || e == ItemIdExists || e == ErrorFormatJson || e == ChangeID || e == PriceLessZero || e == QuantityLessZero {
 		return 400
 	}
-	if e == ServerError {
+	if e == ServerError || e == DbError {
 		return 500
 	}
 	if e == NotFoundID || e == EmptyFile || e == EmptyFileInventory {

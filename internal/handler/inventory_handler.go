@@ -21,20 +21,24 @@ func NewInventoryHandler(service service.InventoryService) *InventoryHandler {
 }
 
 func (h *InventoryHandler) CreateNewInventory(w http.ResponseWriter, r *http.Request) {
-	slog.Info("Request CreateNewInventory")
-	var inventory models.InventoryItem
-	err := json.NewDecoder(r.Body).Decode(&inventory)
 	w.Header().Set("Content-Type", "application/json")
+
+	slog.Info("Request CreateNewInventory")
+
+	var inventory models.InventoryItem
+
+	err := json.NewDecoder(r.Body).Decode(&inventory)
 	if err != nil {
 		slog.Warn(err.Error())
+
 		JsonWriter(w, 500, "", err)
 		return
 	}
 
 	err = h.service.Create(inventory)
-
 	if err != nil {
 		slog.Warn(err.Error())
+
 		JsonWriter(w, 500, "", err)
 		return
 	}
@@ -45,54 +49,70 @@ func (h *InventoryHandler) CreateNewInventory(w http.ResponseWriter, r *http.Req
 func (h *InventoryHandler) GetAllInventory(w http.ResponseWriter, r *http.Request) {
 	if r.Method != http.MethodGet {
 		slog.Warn("Method not allowed")
+
 		http.Error(w, "Method not allowed", http.StatusMethodNotAllowed)
 		return
 	}
+
 	if r.URL.Path != "/inventory" {
 		slog.Warn("Method not allowed")
+
 		http.Error(w, "Method not allowed", http.StatusMethodNotAllowed)
 		return
 	}
+
 	slog.Info("Request GetAllInventory")
+
 	allInventory, err := h.service.GetAll()
 	if err != nil {
 		slog.Warn(err.Error())
+
 		JsonWriter(w, 500, "", err)
 		return
 	}
+
 	JsonWriterListInventory(w, 200, allInventory, nil, nil, nil)
 }
 
 func (h *InventoryHandler) GetItemInventory(w http.ResponseWriter, r *http.Request) {
 	slog.Info("Request GetItemInventory")
+
 	id := r.PathValue("id")
+
 	w.Header().Set("Content-Type", "application/json")
+
 	item, err := h.service.GetItem(id)
 	if err != nil {
 		slog.Warn(err.Error())
+
 		JsonWriter(w, 500, "", err)
 		return
 	}
+
 	JsonWriterItemForInventory(w, 200, &item, nil, nil, nil)
 }
 
 func (h *InventoryHandler) UpdateInventory(w http.ResponseWriter, r *http.Request) {
 	slog.Info("Request UpdateInventory")
+
 	var newInventory models.InventoryItem
+
 	id := r.PathValue("id")
+
 	w.Header().Set("Content-Type", "application/json")
 
 	err := json.NewDecoder(r.Body).Decode(&newInventory)
 	if err != nil {
 		slog.Warn(err.Error())
+
 		JsonWriter(w, 500, "", err)
 		return
 	}
 
 	err = h.service.Update(newInventory, id)
-
 	if err != nil {
 		slog.Warn(err.Error())
+
 		JsonWriter(w, 500, "", err)
 		return
 	}
@@ -102,12 +122,15 @@ func (h *InventoryHandler) UpdateInventory(w http.ResponseWriter, r *http.Reques
 
 func (h *InventoryHandler) DeleteInventory(w http.ResponseWriter, r *http.Request) {
 	slog.Info("Request DeleteInventory")
+
 	id := r.PathValue("id")
+
 	w.Header().Set("Content-Type", "application/json")
 
 	err := h.service.Delete(id)
 	if err != nil {
 		slog.Warn(err.Error())
+
 		JsonWriter(w, 500, "", err)
 		return
 	}

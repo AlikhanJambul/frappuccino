@@ -6,18 +6,11 @@ import (
 	"frappuccino/internal/db"
 	"frappuccino/internal/handler"
 	"frappuccino/internal/service"
-	"frappuccino/internal/start"
 	"log/slog"
 	"net/http"
-	"strconv"
 )
 
 func main() {
-	portFlag, dirFlag := start.AllFlags()
-	port := strconv.Itoa(portFlag)
-	start.CreateDir(dirFlag)
-	dal.Directory = dirFlag
-
 	psqlDb, err := db.ConnectDb()
 	if err != nil {
 		slog.Error("Не удалось подключится к бд")
@@ -58,8 +51,8 @@ func main() {
 	http.HandleFunc("GET /reports/total-sales", orderHandler.TotalSales)
 	http.HandleFunc("GET /reports/popular-items", orderHandler.TheMostPopularItem)
 
-	slog.Info("Server is running", slog.Int("port", portFlag))
-	if err := http.ListenAndServe(":"+port, nil); err != nil {
+	slog.Info("Server is running port 8080")
+	if err := http.ListenAndServe(":8080", nil); err != nil {
 		fmt.Println("Error starting server:", err)
 	}
 }
