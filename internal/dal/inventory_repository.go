@@ -2,6 +2,7 @@ package dal
 
 import (
 	"database/sql"
+	"errors"
 	"frappuccino/internal/errorHandle"
 	"frappuccino/models"
 	"log/slog"
@@ -10,11 +11,12 @@ import (
 type InventoryRepository interface {
 	Create(item models.InventoryItem) error
 	GetAll() ([]models.InventoryItem, error)
-	GetItem(id string) (models.InventoryItem, error)
-	Update(item models.InventoryItem, id string) error
-	Delete(id string) error
-	Calculation(id string, quantity float64) bool
-	ConsumptionOfIngredients(id string, quantity float64, plus bool) error
+	GetItem(id int) (models.InventoryItem, error)
+	Update(item models.InventoryItem, id int) error
+	Delete(id int) error
+	Calculation(id int, quantity float64) bool
+	ConsumptionOfIngredients(id int, quantity float64, plus bool) error
+	IdExists(id int) bool
 }
 
 type inventoryRepo struct {
@@ -74,23 +76,71 @@ func (i *inventoryRepo) GetAll() ([]models.InventoryItem, error) {
 	return items, nil
 }
 
-func (i *inventoryRepo) GetItem(id string) (models.InventoryItem, error) {
+func (i *inventoryRepo) GetItem(id int) (models.InventoryItem, error) {
 	var item models.InventoryItem
-	return item, errorHandle.NotFoundID
+
+	err := i.db.QueryRow("SELECT ingredient_id, name, quantity, unit FROM inventory WHERE ingredient_id = $1", id).Scan(
+		&item.Id,
+		&item.Name,
+		&item.Quantity,
+		&item.Unit,
+	)
+
+	if errors.Is(err, sql.ErrNoRows) {
+		return item, errorHandle.NotFoundID
+	} else if err != nil {
+		return item, err
+	}
+
+	return item, nil
 }
 
-func (i *inventoryRepo) Update(item models.InventoryItem, id string) error {
+func (i *inventoryRepo) Update(item models.InventoryItem, id int) error {
+	_, err := i.db.Exec("UPDATE inventory SET name = $1, quantity = $2, unit = $3 WHERE ingredient_id = $4",
+		item.Name,
+		item.Quantity,
+		item.Unit,
+		id,
+	)
+
+	if err != nil {
+		return err
+	}
+
+	slog.Info("The row has been updated")
+
 	return nil
 }
 
-func (i *inventoryRepo) Delete(id string) error {
+func (i *inventoryRepo) Delete(id int) error {
+	_, err := i.db.Exec("DELETE FROM inventory WHERE ingredient_id = $1", id)
+
+	if err != nil {
+		return err
+	}
+
 	return nil
 }
 
-func (i *inventoryRepo) Calculation(id string, quantity float64) bool {
+func (i *inventoryRepo) Calculation(id int, quantity float64) bool {
 	return true
 }
 
-func (i *inventoryRepo) ConsumptionOfIngredients(id string, quantity float64, plus bool) error {
+func (i *inventoryRepo) ConsumptionOfIngredients(id int, quantity float64, plus bool) error {
 	return nil
+}
+
+func (i *inventoryRepo) IdExists(id int) bool {
+	var exists bool
+	err := i.db.QueryRow("SELECT EXISTS (SELECT 1 FROM inventory WHERE ingredient_id = $1)", id).Scan(&exists)
+
+	if err != nil {
+		return false
+	}
+
+	if !exists {
+		return false
+	}
+
+	return true
 }
