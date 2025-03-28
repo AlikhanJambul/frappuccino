@@ -39,6 +39,12 @@ func (i *inventoryService) Create(item models.InventoryItem) error {
 
 	err := i.inventoryRepo.Create(item)
 	return err
+
+	// slog.Info("Adding inventory item to the table")
+
+	// _, err := i.db.Exec()
+
+	// return nil
 }
 
 func (i *inventoryService) GetAll() ([]models.InventoryItem, error) {

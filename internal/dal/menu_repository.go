@@ -4,6 +4,7 @@ import (
 	"database/sql"
 	"frappuccino/internal/errorHandle"
 	"frappuccino/models"
+	"log/slog"
 )
 
 type MenuRepository interface {
@@ -31,6 +32,15 @@ func NewMenuRepository(db *sql.DB, inventoryRepos InventoryRepository) MenuRepos
 }
 
 func (m *MenuRepo) Create(item models.MenuItem) error {
+	slog.Info("Adding menu item to the table")
+
+	_, err := m.db.Exec("INSERT INTO menu_items (name, desciption, price, ingridients) VALUES ($1, $2, $3, $4)", item.Name, item.Description, item.Price, item.Ingredients)
+	if err != nil {
+		return err
+	}
+
+	slog.Info("Menu item added to table")
+
 	return nil
 }
 
