@@ -1,5 +1,7 @@
 CREATE TYPE order_status AS ENUM ('pending', 'processing', 'completed', 'cancelled');
 CREATE TYPE inventory_unit AS ENUM ('kg', 'g', 'liter', 'ml', 'unit');
+CREATE TYPE transaction_type AS ENUM ('initial_stock', 'purchase', 'waste', 'adjustment');
+
 
 CREATE TABLE orders (
                         order_id SERIAL PRIMARY KEY,
@@ -61,9 +63,10 @@ CREATE TABLE inventory_transactions (
                                         id SERIAL PRIMARY KEY,
                                         inventory_id INTEGER REFERENCES inventory(ingredient_id) ON DELETE CASCADE,
                                         quantity_change INTEGER NOT NULL,
-                                        transaction_type VARCHAR(50),
+                                        transaction_type transaction_type NOT NULL,  -- Используем ENUM вместо VARCHAR
                                         transaction_date TIMESTAMPTZ DEFAULT CURRENT_TIMESTAMP
 );
+
 
 CREATE INDEX idx_order_items_order_id ON order_items(order_id);
 CREATE INDEX idx_order_items_product_id ON order_items(product_id);

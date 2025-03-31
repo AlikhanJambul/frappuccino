@@ -92,7 +92,24 @@ func (i *inventoryService) Update(item models.InventoryItem, id string) error {
 		return errorHandle.NotFoundID
 	}
 
-	err := i.inventoryRepo.Update(item, newId)
+	ingredient, err := i.inventoryRepo.GetItem(newId)
+
+	if err != nil {
+		return err
+	}
+
+	var changeQuantity float64
+	var transactionType string
+
+	if ingredient.Quantity > item.Quantity {
+		changeQuantity = (ingredient.Quantity - item.Quantity) * -1.0
+		transactionType = "waste"
+	} else if ingredient.Quantity < item.Quantity {
+		changeQuantity = item.Quantity - ingredient.Quantity
+		transactionType = "purchase"
+	}
+
+	err = i.inventoryRepo.Update(item, newId, changeQuantity, transactionType)
 	return err
 }
 
