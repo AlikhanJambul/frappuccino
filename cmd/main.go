@@ -22,7 +22,7 @@ func main() {
 	inventoryHandler := handler.NewInventoryHandler(inventoryService)
 
 	menuRepo := dal.NewMenuRepository(psqlDb, inventoryRepo)
-	menuService := service.NewMenuService(menuRepo)
+	menuService := service.NewMenuService(menuRepo, inventoryRepo)
 	menuHandler := handler.NewMenuHandler(menuService)
 
 	orderRepo := dal.NewOrderRepository(psqlDb)

@@ -15,12 +15,14 @@ type MenuService interface {
 }
 
 type menuService struct {
-	menuRepo dal.MenuRepository
+	menuRepo      dal.MenuRepository
+	inventoryRepo dal.InventoryRepository
 }
 
-func NewMenuService(menuRepo dal.MenuRepository) MenuService {
+func NewMenuService(menuRepo dal.MenuRepository, inventoryRepo dal.InventoryRepository) MenuService {
 	return &menuService{
-		menuRepo: menuRepo,
+		menuRepo:      menuRepo,
+		inventoryRepo: inventoryRepo,
 	}
 }
 
@@ -33,8 +35,26 @@ func (m *menuService) Create(item models.MenuItem) error {
 		return errorHandle.PriceLessZero
 	}
 
-	err := m.menuRepo.Create(item)
-	return err
+	inventoryItems, err := m.inventoryRepo.GetAll()
+
+	inventoryMap := make(map[int]models.InventoryItem)
+	for _, inventoryItem := range inventoryItems {
+		inventoryMap[inventoryItem.Id] = inventoryItem
+	}
+
+	for _, ingredient := range item.Ingredients {
+		if _, exists := inventoryMap[ingredient.IngredientID]; !exists {
+			return errorHandle.Ingred
+		}
+	}
+
+	err = m.menuRepo.Create(item)
+
+	if err != nil {
+		return err
+	}
+
+	return nil
 }
 
 func (m *menuService) GetAll() ([]models.MenuItem, error) {

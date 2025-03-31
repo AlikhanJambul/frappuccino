@@ -4,7 +4,6 @@ import (
 	"database/sql"
 	"frappuccino/internal/errorHandle"
 	"frappuccino/models"
-	"log/slog"
 )
 
 type MenuRepository interface {
@@ -32,43 +31,11 @@ func NewMenuRepository(db *sql.DB, inventoryRepos InventoryRepository) MenuRepos
 }
 
 func (m *MenuRepo) Create(item models.MenuItem) error {
-	slog.Info("Adding menu item to the table")
-
-	_, err := m.db.Exec("INSERT INTO menu_items (name, desciption, price, ingridients) VALUES ($1, $2, $3, $4)", item.Name, item.Description, item.Price, item.Ingredients)
-	if err != nil {
-		return err
-	}
-
-	slog.Info("Menu item added to table")
-
 	return nil
 }
 
 func (m *MenuRepo) GetAll() ([]models.MenuItem, error) {
-	slog.Info("Get all menu items")
-	rows, err := m.db.Exec("SELECT product_id, name, desciption, price, ingridients FROM menu_items")
-	if err != nil {
-		return nil, errorHandle.DbError
-	}
-	defer rows.Close()
-	var items []models.MenuItem
-
-	for rows.Next() {
-		var item models.MenuItem
-
-		if err := rows.Scan(&item.Id, &item.Name, &item.Description, &item.Price, &item.Price); err != nil {
-			return nil, errorHandle.ErrorFormatJson
-		}
-
-		items = append(items, item)
-	}
-	slog.Info("Data added in struct")
-
-	if err := rows.Err(); err != nil {
-		return nil, errorHandle.ErrorFormatJson
-	}
-
-	return items, nil
+	return m.menuMap, nil
 }
 
 func (m *MenuRepo) GetItem(id string) (models.MenuItem, error) {

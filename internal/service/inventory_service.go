@@ -4,6 +4,7 @@ import (
 	"frappuccino/internal/dal"
 	"frappuccino/internal/errorHandle"
 	"frappuccino/models"
+	"strconv"
 )
 
 type InventoryService interface {
@@ -37,14 +38,21 @@ func (i *inventoryService) Create(item models.InventoryItem) error {
 		return errorHandle.QuantityLessZero
 	}
 
-	err := i.inventoryRepo.Create(item)
+	allItems, err := i.inventoryRepo.GetAll()
+	if err != nil {
+		return err
+	}
+
+	if len(allItems) > 0 {
+		for _, ingredient := range allItems {
+			if ingredient.Name == item.Name {
+				return errorHandle.InventoryExists
+			}
+		}
+	}
+
+	err = i.inventoryRepo.Create(item)
 	return err
-
-	// slog.Info("Adding inventory item to the table")
-
-	// _, err := i.db.Exec()
-
-	// return nil
 }
 
 func (i *inventoryService) GetAll() ([]models.InventoryItem, error) {
@@ -57,7 +65,12 @@ func (i *inventoryService) GetAll() ([]models.InventoryItem, error) {
 }
 
 func (i *inventoryService) GetItem(id string) (models.InventoryItem, error) {
-	item, err := i.inventoryRepo.GetItem(id)
+	newId, ok := strconv.Atoi(id)
+	if ok != nil {
+		return models.InventoryItem{}, errorHandle.ErrorFormatJson
+	}
+
+	item, err := i.inventoryRepo.GetItem(newId)
 	if err != nil {
 		return item, err
 	}
@@ -66,15 +79,34 @@ func (i *inventoryService) GetItem(id string) (models.InventoryItem, error) {
 }
 
 func (i *inventoryService) Update(item models.InventoryItem, id string) error {
+	newId, ok := strconv.Atoi(id)
+	if ok != nil {
+		return errorHandle.ErrorFormatJson
+	}
+
 	if item.Quantity <= 0 {
 		return errorHandle.QuantityLessZero
 	}
 
-	err := i.inventoryRepo.Update(item, id)
+	if exists := i.inventoryRepo.IdExists(newId); !exists {
+		return errorHandle.NotFoundID
+	}
+
+	err := i.inventoryRepo.Update(item, newId)
 	return err
 }
 
 func (i *inventoryService) Delete(id string) error {
-	err := i.inventoryRepo.Delete(id)
+	newId, ok := strconv.Atoi(id)
+
+	if ok != nil {
+		return errorHandle.ErrorFormatJson
+	}
+
+	if exists := i.inventoryRepo.IdExists(newId); !exists {
+		return errorHandle.NotFoundID
+	}
+
+	err := i.inventoryRepo.Delete(newId)
 	return err
 }
