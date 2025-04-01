@@ -1,4 +1,4 @@
-CREATE TYPE order_status AS ENUM ('pending', 'processing', 'completed', 'cancelled');
+CREATE TYPE order_status AS ENUM ('pending', 'processing', 'closed', 'cancelled');
 CREATE TYPE inventory_unit AS ENUM ('kg', 'g', 'liter', 'ml', 'unit');
 CREATE TYPE transaction_type AS ENUM ('initial_stock', 'purchase', 'waste', 'adjustment');
 

@@ -2,7 +2,7 @@ Table orders {
   order_id SERIAL [pk]
   customer_name VARCHAR(255) [not null]
   total_amount DECIMAL(10, 2) [not null]
-  status ENUM('pending', 'processing', 'completed', 'cancelled') [default: 'pending']
+  status ENUM('pending', 'processing', '', 'cancelled') [default: 'pending']
   created_at TIMESTAMPTZ [default: 'current_timestamp']
   updated_at TIMESTAMPTZ [default: 'current_timestamp']
 }
@@ -42,7 +42,7 @@ Table menu_item_ingredients {
 Table order_status_history {
   id SERIAL [pk]
   order_id INTEGER [ref: > orders.order_id]
-  status ENUM('pending', 'processing', 'completed', 'cancelled')
+  status ENUM('pending', 'processing', 'closed', 'cancelled')
   changed_at TIMESTAMPTZ [default: 'current_timestamp']
 }
 

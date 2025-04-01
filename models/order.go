@@ -1,5 +1,7 @@
 package models
 
+import "encoding/json"
+
 type Order struct {
 	Id           int         `json:"order_id,omitempty"`
 	CustomerName string      `json:"customer_name"`
@@ -10,7 +12,15 @@ type Order struct {
 }
 
 type OrderItem struct {
-	OrderId   int    `json:"id"`
-	ProductID string `json:"product_id"`
-	Quantity  int    `json:"quantity"`
+	OrderId       int             `json:"id"`
+	ProductID     string          `json:"product_id"`
+	Quantity      int             `json:"quantity"`
+	CustomOptions json.RawMessage `json:"custom_options"` // jsonB type in db
+	Warnings      []string        `json:"warnings"`       // array type in db
+}
+
+type CustomOption struct {
+	ExtraHot   bool `json:"extra_hot"`
+	ExtraSugar bool `json:"extra_sugar"`
+	ToGo       bool `json:"to_go"`
 }

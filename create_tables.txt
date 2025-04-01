@@ -1,4 +1,4 @@
-CREATE TYPE order_status AS ENUM ('pending', 'processing', 'completed', 'cancelled');
+CREATE TYPE order_status AS ENUM ('pending', 'processing', 'closed', 'cancelled');
 CREATE TYPE payment_method AS ENUM ('cash', 'credit_card', 'paypal', 'mobile_payment');
 CREATE TYPE inventory_unit AS ENUM ('kg', 'g', 'liter', 'ml', 'unit');
 
