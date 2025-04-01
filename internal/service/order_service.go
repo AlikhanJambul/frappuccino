@@ -4,6 +4,7 @@ import (
 	"frappuccino/internal/dal"
 	"frappuccino/internal/errorHandle"
 	"frappuccino/models"
+	"strconv"
 )
 
 type OrderService interface {
@@ -50,7 +51,8 @@ func (o *orderService) Create(order models.Order) error {
 	}
 
 	for _, items := range order.Items {
-		if exists := o.menuRepo.ExistsByID(items.ProductID); !exists {
+		newId, _ := strconv.Atoi(items.ProductID)
+		if exists := o.menuRepo.ExistsByID(newId); !exists {
 			return errorHandle.NotFoundID
 		}
 	}
@@ -135,7 +137,8 @@ func (o *orderService) Update(order models.Order, id string) error {
 	}
 
 	for _, items := range order.Items {
-		if exists := o.menuRepo.ExistsByID(items.ProductID); !exists {
+		newId, _ := strconv.Atoi(items.ProductID)
+		if exists := o.menuRepo.ExistsByID(newId); !exists {
 			return errorHandle.NotFoundID
 		}
 	}

@@ -21,19 +21,23 @@ func NewMenuHandler(service service.MenuService) *MenuHandler {
 
 func (h *MenuHandler) CreateNewMenu(w http.ResponseWriter, r *http.Request) {
 	var menu models.MenuItem
-	slog.Info("Request CreateNewMenu")
-	err := json.NewDecoder(r.Body).Decode(&menu)
+
 	w.Header().Set("Content-Type", "application/json")
+	slog.Info("Request CreateNewMenu")
+
+	err := json.NewDecoder(r.Body).Decode(&menu)
+
 	if err != nil {
 		slog.Warn(err.Error())
+
 		JsonWriter(w, 500, "", err)
 		return
 	}
 
 	err = h.service.Create(menu)
-
 	if err != nil {
 		slog.Warn(err.Error())
+
 		JsonWriter(w, 500, "", err)
 		return
 	}
@@ -47,12 +51,15 @@ func (h *MenuHandler) GetAllMenu(w http.ResponseWriter, r *http.Request) {
 		http.Error(w, "Method not allowed", http.StatusMethodNotAllowed)
 		return
 	}
+
 	if r.URL.Path != "/menu" {
 		slog.Warn("Method not allowed")
 		http.Error(w, "Method not allowed", http.StatusMethodNotAllowed)
 		return
 	}
+
 	slog.Info("Request GetAllMenu")
+
 	allMenuItems, err := h.service.GetAll()
 	if err != nil {
 		slog.Warn(err.Error())
@@ -66,13 +73,17 @@ func (h *MenuHandler) GetAllMenu(w http.ResponseWriter, r *http.Request) {
 func (h *MenuHandler) GetItemMenu(w http.ResponseWriter, r *http.Request) {
 	slog.Info("Request GetItemMenu")
 	w.Header().Set("Content-Type", "application/json")
+
 	id := r.PathValue("id")
+
 	result, err := h.service.GetItem(id)
 	if err != nil {
 		slog.Warn(err.Error())
+
 		JsonWriter(w, 500, "", err)
 		return
 	}
+
 	JsonWriterItemForInventory(w, 200, nil, &result, nil, nil)
 }
 
@@ -85,14 +96,15 @@ func (h *MenuHandler) UpdateMenu(w http.ResponseWriter, r *http.Request) {
 	err := json.NewDecoder(r.Body).Decode(&newMenu)
 	if err != nil {
 		slog.Warn(err.Error())
+
 		JsonWriter(w, 500, "", err)
 		return
 	}
 
 	err = h.service.Update(newMenu, id)
-
 	if err != nil {
 		slog.Warn(err.Error())
+
 		JsonWriter(w, 500, "", err)
 		return
 	}
@@ -104,11 +116,14 @@ func (h *MenuHandler) DeleteItemFromMenu(w http.ResponseWriter, r *http.Request)
 	slog.Info("Request DeleteItemFromMenu")
 	w.Header().Set("Content-Type", "application/json")
 	id := r.PathValue("id")
+
 	err := h.service.Delete(id)
 	if err != nil {
 		slog.Warn(err.Error())
+
 		JsonWriter(w, 500, "", err)
 		return
 	}
+
 	JsonWriter(w, 200, "Item deleted successfully", nil)
 }

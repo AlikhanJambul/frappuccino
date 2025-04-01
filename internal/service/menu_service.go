@@ -4,6 +4,7 @@ import (
 	"frappuccino/internal/dal"
 	"frappuccino/internal/errorHandle"
 	"frappuccino/models"
+	"strconv"
 )
 
 type MenuService interface {
@@ -48,6 +49,19 @@ func (m *menuService) Create(item models.MenuItem) error {
 		}
 	}
 
+	allItems, err := m.menuRepo.GetAll()
+	if err != nil {
+		return err
+	}
+
+	if len(allItems) > 0 {
+		for _, menuItem := range allItems {
+			if menuItem.Name == item.Name {
+				return errorHandle.MenuExists
+			}
+		}
+	}
+
 	err = m.menuRepo.Create(item)
 
 	if err != nil {
@@ -59,6 +73,7 @@ func (m *menuService) Create(item models.MenuItem) error {
 
 func (m *menuService) GetAll() ([]models.MenuItem, error) {
 	result, err := m.menuRepo.GetAll()
+
 	if err != nil {
 		return nil, err
 	}
@@ -66,7 +81,13 @@ func (m *menuService) GetAll() ([]models.MenuItem, error) {
 }
 
 func (m *menuService) GetItem(id string) (models.MenuItem, error) {
-	item, err := m.menuRepo.GetItem(id)
+	newId, err := strconv.Atoi(id)
+
+	if err != nil {
+		return models.MenuItem{}, err
+	}
+
+	item, err := m.menuRepo.GetItem(newId)
 	if err != nil {
 		return models.MenuItem{}, err
 	}
@@ -80,11 +101,42 @@ func (m *menuService) Update(item models.MenuItem, id string) error {
 	if item.Price <= 0 {
 		return errorHandle.PriceLessZero
 	}
-	err := m.menuRepo.Update(item, id)
+
+	newId, err := strconv.Atoi(id)
+
+	if err != nil {
+		return err
+	}
+
+	exists := m.menuRepo.ExistsByID(newId)
+
+	if !exists {
+		return errorHandle.NotFoundID
+	}
+
+	oldItem, err := m.menuRepo.GetItem(newId)
+
+	if err != nil {
+		return err
+	}
+
+	err = m.menuRepo.Update(item, newId, oldItem.Price)
 	return err
 }
 
 func (m *menuService) Delete(id string) error {
-	err := m.menuRepo.Delete(id)
+	newId, err := strconv.Atoi(id)
+	if err != nil {
+		return err
+	}
+
+	exists := m.menuRepo.ExistsByID(newId)
+
+	if !exists {
+		return errorHandle.NotFoundID
+	}
+
+	err = m.menuRepo.Delete(id)
+
 	return err
 }

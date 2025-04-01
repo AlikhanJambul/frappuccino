@@ -2,19 +2,19 @@ package dal
 
 import (
 	"database/sql"
+	"errors"
 	"frappuccino/internal/errorHandle"
 	"frappuccino/models"
 	"log/slog"
-	"strconv"
 )
 
 type MenuRepository interface {
 	Create(item models.MenuItem) error
 	GetAll() ([]models.MenuItem, error)
-	GetItem(id string) (models.MenuItem, error)
-	Update(item models.MenuItem, id string) error
+	GetItem(id int) (models.MenuItem, error)
+	Update(item models.MenuItem, id int, oldPrice float64) error
 	Delete(id string) error
-	ExistsByID(id string) bool
+	ExistsByID(id int) bool
 	MenuCalcuation(id string, quantity float64) error
 	MenuConsumptionOfIngredients(id string, quantity float64, plus bool) error
 	SumOfOrder(id string) (float64, error)
@@ -33,37 +33,97 @@ func NewMenuRepository(db *sql.DB, inventoryRepos InventoryRepository) MenuRepos
 }
 
 func (m *MenuRepo) Create(item models.MenuItem) error {
-	slog.Info("Adding menu item to the table")
-
-	_, err := m.db.Exec("INSERT INTO menu_items (name, desciption, price, ingridients) VALUES ($1, $2, $3, $4)", item.Name, item.Description, item.Price, item.Ingredients)
+	tx, err := m.db.Begin()
 	if err != nil {
 		return err
 	}
 
-	slog.Info("Menu item added to table")
+	var menuItemID int
 
+	err = tx.QueryRow(`
+        INSERT INTO menu_items (name, description, price) 
+        VALUES ($1, $2, $3) 
+        RETURNING product_id
+    `, item.Name, item.Description, item.Price).Scan(&menuItemID)
+
+	if err != nil {
+		tx.Rollback()
+		return err
+	}
+
+	for _, ingredient := range item.Ingredients {
+		_, err := tx.Exec(`
+            INSERT INTO menu_item_ingredients (menu_item_id, ingredient_id, quantity) 
+            VALUES ($1, $2, $3)
+        `, menuItemID, ingredient.IngredientID, ingredient.Quantity)
+
+		if err != nil {
+			tx.Rollback()
+			return err
+		}
+	}
+
+	if err := tx.Commit(); err != nil {
+		return err
+	}
+
+	slog.Info("Menu item and its ingredients added successfully")
 	return nil
 }
 
 func (m *MenuRepo) GetAll() ([]models.MenuItem, error) {
-	slog.Info("Get all menu items")
-	rows, err := m.db.Query("SELECT product_id, name, desciption, price, ingridients FROM menu_items")
+	rows, err := m.db.Query(`
+        SELECT product_id, name, description, price
+        FROM menu_items
+    `)
+
 	if err != nil {
 		return nil, errorHandle.DbError
 	}
+
 	defer rows.Close()
+
 	var items []models.MenuItem
 
 	for rows.Next() {
 		var item models.MenuItem
 
-		if err := rows.Scan(&item.Id, &item.Name, &item.Description, &item.Price, &item.Ingredients); err != nil {
+		if err := rows.Scan(&item.Id, &item.Name, &item.Description, &item.Price); err != nil {
 			return nil, errorHandle.ErrorFormatJson
 		}
 
+		ingredientRows, err := m.db.Query(`
+            SELECT i.ingredient_id, mi.quantity
+            FROM menu_item_ingredients mi
+            JOIN inventory i ON mi.ingredient_id = i.ingredient_id
+            WHERE mi.menu_item_id = $1
+        `, item.Id)
+
+		if err != nil {
+			return nil, errorHandle.DbError
+		}
+
+		defer ingredientRows.Close()
+
+		var ingredients []models.MenuItemIngredient
+
+		for ingredientRows.Next() {
+			var ingredient models.MenuItemIngredient
+
+			if err := ingredientRows.Scan(&ingredient.IngredientID, &ingredient.Quantity); err != nil {
+				return nil, errorHandle.ErrorFormatJson
+			}
+
+			ingredients = append(ingredients, ingredient)
+		}
+
+		if err := ingredientRows.Err(); err != nil {
+			return nil, errorHandle.ErrorFormatJson
+		}
+
+		item.Ingredients = ingredients
 		items = append(items, item)
 	}
-	slog.Info("All menu items added in struct")
 
 	if err := rows.Err(); err != nil {
 		return nil, errorHandle.ErrorFormatJson
@@ -72,66 +132,128 @@ func (m *MenuRepo) GetAll() ([]models.MenuItem, error) {
 	return items, nil
 }
 
-func (m *MenuRepo) GetItem(id string) (models.MenuItem, error) {
-	slog.Info("Get menu item:", id)
-	id_int, err := strconv.Atoi(id)
-	if err != nil {
-		return models.MenuItem{}, err
+func (m *MenuRepo) GetItem(id int) (models.MenuItem, error) {
+	var item models.MenuItem
+
+	err := m.db.QueryRow("SELECT product_id, name, description, price FROM menu_items WHERE product_id = $1", id).Scan(
+		&item.Id,
+		&item.Name,
+		&item.Description,
+		&item.Price,
+	)
+
+	if errors.Is(err, sql.ErrNoRows) {
+		return item, errorHandle.NotFoundID
+	} else if err != nil {
+		return item, err
 	}
-	row, err := m.db.Query("SELECT product_id, name, desciption, price, ingridients FROM menu_items WHERE product_id = $1", id_int)
+
+	ingredientRows, err := m.db.Query(`
+            SELECT i.ingredient_id, mi.quantity
+            FROM menu_item_ingredients mi
+            JOIN inventory i ON mi.ingredient_id = i.ingredient_id
+            WHERE mi.menu_item_id = $1
+        `, item.Id)
+
 	if err != nil {
 		return models.MenuItem{}, errorHandle.DbError
 	}
-	defer row.Close()
-	var item models.MenuItem
 
-	if err := row.Scan(&item.Id, &item.Name, &item.Description, &item.Price, &item.Ingredients); err != nil {
+	defer ingredientRows.Close()
+
+	var ingredients []models.MenuItemIngredient
+
+	for ingredientRows.Next() {
+		var ingredient models.MenuItemIngredient
+
+		if err := ingredientRows.Scan(&ingredient.IngredientID, &ingredient.Quantity); err != nil {
+			return models.MenuItem{}, errorHandle.ErrorFormatJson
+		}
+
+		ingredients = append(ingredients, ingredient)
+	}
+
+	if err := ingredientRows.Err(); err != nil {
 		return models.MenuItem{}, errorHandle.ErrorFormatJson
 	}
-	slog.Info("Menu item added to struct")
+
+	item.Ingredients = ingredients
 
 	return item, nil
 }
 
-func (m *MenuRepo) Update(item models.MenuItem, id string) error {
-	slog.Info("Update menu item:", id)
-	id_int, conv_err := strconv.Atoi(id)
-	if conv_err != nil {
-		return conv_err
-	}
-	_, err := m.db.Exec("UPDATE menu_items SET name = $1, description = $2, price = $3, ingredients = $4 WHERE product_id = $5", item.Name, item.Description, item.Price, item.Ingredients, id_int)
+func (m *MenuRepo) Update(item models.MenuItem, id int, oldPrice float64) error {
+	tx, err := m.db.Begin()
+
+	_, err = tx.Exec("UPDATE menu_items SET price = $1 WHERE product_id = $2",
+		item.Price,
+		id,
+	)
+
 	if err != nil {
+		tx.Rollback()
 		return err
 	}
 
-	slog.Info("Menu item updated in table")
+	_, err = tx.Exec("INSERT INTO price_history (menu_item_id, old_price, new_price) VALUES ($1, $2, $3)",
+		id,
+		oldPrice,
+		item.Price,
+	)
+
+	if err != nil {
+		tx.Rollback()
+		return err
+	}
+
+	err = tx.Commit()
+
+	if err != nil {
+		return err
+	}
 
 	return nil
 }
 
 func (m *MenuRepo) Delete(id string) error {
-	slog.Info("Delete menu item:", id)
-	_, err := m.db.Exec("DELETE FROM menu_items WHERE product_id = $1", id)
+	tx, err := m.db.Begin()
+
 	if err != nil {
 		return err
 	}
 
-	slog.Info("Menu item deleted in table")
+	_, err = tx.Exec("DELETE FROM menu_items WHERE product_id = $1", id)
+
+	if err != nil {
+		tx.Rollback()
+		return err
+	}
+
+	_, err = tx.Exec("DELETE FROM menu_item_ingredients WHERE menu_item_id = $1", id)
+
+	if err != nil {
+		tx.Rollback()
+		return err
+	}
+
+	err = tx.Commit()
+
+	if err != nil {
+		return err
+	}
+
 	return nil
 }
 
-func (m *MenuRepo) ExistsByID(id string) bool {
-	slog.Info("Check if it exist")
+func (m *MenuRepo) ExistsByID(id int) bool {
 	var exists bool
-	id_int, conv_err := strconv.Atoi(id)
-	if conv_err != nil {
+
+	err := m.db.QueryRow("SELECT EXISTS (SELECT 1 FROM menu_items WHERE product_id = $1)", id).Scan(&exists)
+	if err != nil {
 		return false
 	}
-	err := m.db.QueryRow("SELECT 1 FROM menu_items WHERE product_id = $1 LIMIT 1", id_int).Scan(&exists)
-	if err == sql.ErrNoRows {
-		return false
-	}
-	return true
+
+	return exists
 }
 
 func (m *MenuRepo) MenuCalcuation(id string, quantity float64) error {

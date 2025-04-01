@@ -15,6 +15,7 @@ var (
 	QuantityLessZero   = errors.New("Quantity is less than zero")
 	IdOrder            = errors.New("ID already exists")
 	InventoryExists    = errors.New("Inventory already exists")
+	MenuExists         = errors.New("Menu already exists")
 	EmptyFileInventory = errors.New("Inventory has not items")
 	OrderID            = errors.New("ID already exists")
 	Ingred             = errors.New("Ingredients are missing")
