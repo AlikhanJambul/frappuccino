@@ -2,7 +2,7 @@ Table orders {
   order_id SERIAL [pk]
   customer_name VARCHAR(255) [not null]
   total_amount DECIMAL(10, 2) [not null]
-  status ENUM('pending', 'processing', '', 'cancelled') [default: 'pending']
+  status ENUM('pending', 'processing', 'closed', 'cancelled') [default: 'pending']
   created_at TIMESTAMPTZ [default: 'current_timestamp']
   updated_at TIMESTAMPTZ [default: 'current_timestamp']
 }
@@ -30,6 +30,8 @@ Table order_items {
   order_id INTEGER [ref: > orders.order_id]
   product_id INTEGER [ref: > menu_items.product_id]
   quantity INTEGER [not null]
+  custom_option JSONB
+  warnings TEXT[]
 }
 
 Table menu_item_ingredients {

@@ -35,6 +35,13 @@ func NewOrderRepository(db *sql.DB) OrderRepository {
 }
 
 func (o *OrderRepo) Create(order models.Order) error {
+	tx, err := o.db.Begin()
+	if err != nil {
+		return err
+	}
+
+	var orderItemId int
+
 	return nil
 }
 

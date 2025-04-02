@@ -36,7 +36,7 @@ CREATE TABLE order_items (
     product_id INTEGER REFERENCES menu_items(product_id) ON DELETE CASCADE,
     quantity INTEGER NOT NULL,
     custom_option JSONB,
-    warnings TEXT[] NOT NULL
+    warnings TEXT[]
 );
 
 CREATE TABLE menu_item_ingredients (
