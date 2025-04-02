@@ -33,7 +33,6 @@ func NewInventoryRepository(db *sql.DB) InventoryRepository {
 
 func (i *inventoryRepo) Create(item models.InventoryItem) error {
 	tx, err := i.db.Begin()
-
 	if err != nil {
 		return err
 	}
@@ -115,7 +114,6 @@ func (i *inventoryRepo) GetItem(id int) (models.InventoryItem, error) {
 }
 
 func (i *inventoryRepo) Update(item models.InventoryItem, id int, changeQuantity float64, transactionType string) error {
-
 	tx, err := i.db.Begin()
 	if err != nil {
 		return err
@@ -148,7 +146,6 @@ func (i *inventoryRepo) Update(item models.InventoryItem, id int, changeQuantity
 
 func (i *inventoryRepo) Delete(id int) error {
 	_, err := i.db.Exec("DELETE FROM inventory WHERE ingredient_id = $1", id)
-
 	if err != nil {
 		return err
 	}
@@ -157,6 +154,13 @@ func (i *inventoryRepo) Delete(id int) error {
 }
 
 func (i *inventoryRepo) Calculation(id int, quantity float64) bool {
+	item, err := i.GetItem(id)
+	if err != nil {
+		return false
+	}
+	if item.Quantity-quantity < 0 {
+		fkdjklfjlsdfjkld
+	}
 	return true
 }
 
@@ -167,7 +171,6 @@ func (i *inventoryRepo) ConsumptionOfIngredients(id int, quantity float64, plus 
 func (i *inventoryRepo) IdExists(id int) bool {
 	var exists bool
 	err := i.db.QueryRow("SELECT EXISTS (SELECT 1 FROM inventory WHERE ingredient_id = $1)", id).Scan(&exists)
-
 	if err != nil {
 		return false
 	}

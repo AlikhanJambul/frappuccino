@@ -4,6 +4,7 @@ import "encoding/json"
 
 type Order struct {
 	Id           int         `json:"order_id,omitempty"`
+	TotalAmount  int         `json:"total_amount"`
 	CustomerName string      `json:"customer_name"`
 	Items        []OrderItem `json:"items"`
 	Status       string      `json:"status"`

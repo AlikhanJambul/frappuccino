@@ -56,7 +56,6 @@ func (m *MenuRepo) Create(item models.MenuItem) error {
             INSERT INTO menu_item_ingredients (menu_item_id, ingredient_id, quantity) 
             VALUES ($1, $2, $3)
         `, menuItemID, ingredient.IngredientID, ingredient.Quantity)
-
 		if err != nil {
 			tx.Rollback()
 			return err
@@ -76,7 +75,6 @@ func (m *MenuRepo) GetAll() ([]models.MenuItem, error) {
         SELECT product_id, name, description, price
         FROM menu_items
     `)
-
 	if err != nil {
 		return nil, errorHandle.DbError
 	}
@@ -98,7 +96,6 @@ func (m *MenuRepo) GetAll() ([]models.MenuItem, error) {
             JOIN inventory i ON mi.ingredient_id = i.ingredient_id
             WHERE mi.menu_item_id = $1
         `, item.Id)
-
 		if err != nil {
 			return nil, errorHandle.DbError
 		}
@@ -154,7 +151,6 @@ func (m *MenuRepo) GetItem(id int) (models.MenuItem, error) {
             JOIN inventory i ON mi.ingredient_id = i.ingredient_id
             WHERE mi.menu_item_id = $1
         `, item.Id)
-
 	if err != nil {
 		return models.MenuItem{}, errorHandle.DbError
 	}
@@ -217,7 +213,6 @@ func (m *MenuRepo) Update(item models.MenuItem, id int, oldPrice float64) error 
 
 func (m *MenuRepo) Delete(id string) error {
 	tx, err := m.db.Begin()
-
 	if err != nil {
 		return err
 	}

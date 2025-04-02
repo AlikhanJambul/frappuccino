@@ -23,6 +23,15 @@ type OrderRepository interface {
 	UpdateStatus(id string) error
 }
 
+/*CREATE TABLE order_items (
+    id SERIAL PRIMARY KEY,
+    order_id INTEGER REFERENCES orders(order_id) ON DELETE CASCADE,
+    product_id INTEGER REFERENCES menu_items(product_id) ON DELETE CASCADE,
+    quantity INTEGER NOT NULL,
+    custom_option JSONB,
+    warnings TEXT[]
+);
+*/
 type OrderRepo struct {
 	db       *sql.DB
 	orderMap []models.Order
@@ -35,12 +44,42 @@ func NewOrderRepository(db *sql.DB) OrderRepository {
 }
 
 func (o *OrderRepo) Create(order models.Order) error {
+	// Begin a new transaction
 	tx, err := o.db.Begin()
 	if err != nil {
 		return err
 	}
+	defer tx.Rollback() // ГПТ говорит лучше вставить
 
-	var orderItemId int
+	// Insert into orders table and get the generated order_id
+	var orderId int
+	err = tx.QueryRow(`
+        INSERT INTO orders (customer_name, total_amount, status)
+        VALUES ($1, $2, $3)
+        RETURNING order_id
+    `, order.CustomerName, order.TotalAmount, order.Status).Scan(&orderId)
+	if err != nil {
+		return err
+	}
+
+	// Loop through the order items and insert each one
+	for _, item := range order.Items {
+		var orderItemId int
+		err = tx.QueryRow(`
+            INSERT INTO order_items (order_id, product_id, quantity, custom_option, warnings)
+            VALUES ($1, $2, $3, $4, $5)
+            RETURNING id
+        `, orderId, item.ProductID, item.Quantity, item.CustomOptions, item.Warnings).Scan(&orderItemId)
+		if err != nil {
+			return err
+		}
+	}
+
+	// If everything is successful, commit the transaction
+	err = tx.Commit()
+	if err != nil {
+		return err
+	}
 
 	return nil
 }
