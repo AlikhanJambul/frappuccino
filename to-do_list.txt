@@ -55,3 +55,126 @@ Alikhan:
     Connect Docker/Docker-compose
     Create DB and tables
 
+
+
+
+
+
+    func (i *inventoryRepo) Calculation(id string, quantity float64) bool {
+    	yes := false
+    	for _, item := range i.copyInventoryMap {
+    		if item.IngredientID == id {
+    			yes = true
+    		}
+    	}
+
+    	if yes == false {
+    		return false
+    	}
+
+    	for item := range i.copyInventoryMap {
+    		if i.copyInventoryMap[item].IngredientID == id {
+    			if i.copyInventoryMap[item].Quantity-quantity < 0 {
+    				existingData, err := ioutil.ReadFile(i.path)
+    				if err != nil {
+    					return false
+    				}
+    				err = json.Unmarshal(existingData, &i.copyInventoryMap)
+    				if err != nil {
+    					return false
+    				}
+
+    				return false
+    			}
+    			i.copyInventoryMap[item].Quantity -= quantity
+    		}
+    	}
+    	return true
+    }
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+    func (i *inventoryRepo) ConsumptionOfIngredients(id string, quantity float64, plus bool) error {
+    	if plus == false {
+    		for item := range i.inventoryMap {
+    			if i.inventoryMap[item].IngredientID == id {
+    				i.inventoryMap[item].Quantity = i.inventoryMap[item].Quantity - quantity
+    			}
+    		}
+    	} else {
+    		for item := range i.inventoryMap {
+    			if i.inventoryMap[item].IngredientID == id {
+    				i.inventoryMap[item].Quantity += quantity
+    			}
+    		}
+    	}
+
+    	updatedData, err := json.MarshalIndent(i.inventoryMap, "", "  ")
+    	if err != nil {
+    		return errorHandle.ErrorFormatJson
+    	}
+
+    	err = ioutil.WriteFile(i.path, updatedData, 0o644)
+    	if err != nil {
+    		return errorHandle.ServerError
+    	}
+    	return nil
+    }
+
+
+
+
+
+
+
+
+
+
+    func (m *MenuRepo) MenuCalcuation(id string, quantity float64) error {
+    	for _, itemMenu := range m.menuMap {
+    		if itemMenu.ID == id {
+    			for _, itemIng := range itemMenu.Ingredients {
+    				if yes := m.inventoryRepos.Calculation(itemIng.IngredientID, itemIng.Quantity*quantity); !yes {
+    					return errorHandle.Ingred
+    				}
+    			}
+    		}
+    	}
+    	return nil
+    }
+
+
+
+
+
+
+
+
+
+
+    
+
+    func (m *MenuRepo) MenuConsumptionOfIngredients(id string, quantity float64, plus bool) error {
+    	for _, itemMenu := range m.menuMap {
+    		if itemMenu.ID == id {
+    			for _, itemIng := range itemMenu.Ingredients {
+    				if err := m.inventoryRepos.ConsumptionOfIngredients(itemIng.IngredientID, itemIng.Quantity*quantity, plus); err != nil {
+    					return errorHandle.ServerError
+    				}
+    			}
+    		}
+    	}
+    	return nil
+    }
