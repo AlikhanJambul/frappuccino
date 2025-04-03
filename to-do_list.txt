@@ -162,6 +162,33 @@ Alikhan:
 
 
 
+	if plus == false {
+		for item := range i.inventoryMap {
+			if i.inventoryMap[item].IngredientID == id {
+				i.inventoryMap[item].Quantity = i.inventoryMap[item].Quantity - quantity
+			}
+		}
+	} else {
+		for item := range i.inventoryMap {
+			if i.inventoryMap[item].IngredientID == id {
+				i.inventoryMap[item].Quantity += quantity
+			}
+		}
+	}
+
+	updatedData, err := json.MarshalIndent(i.inventoryMap, "", "  ")
+	if err != nil {
+		return errorHandle.ErrorFormatJson
+	}
+
+	err = ioutil.WriteFile(i.path, updatedData, 0o644)
+	if err != nil {
+		return errorHandle.ServerError
+	}
+	return nil
+
+
+
 
 
     

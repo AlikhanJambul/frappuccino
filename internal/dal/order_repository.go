@@ -23,13 +23,16 @@ type OrderRepository interface {
 	UpdateStatus(id string) error
 }
 
-/*CREATE TABLE order_items (
-    id SERIAL PRIMARY KEY,
-    order_id INTEGER REFERENCES orders(order_id) ON DELETE CASCADE,
-    product_id INTEGER REFERENCES menu_items(product_id) ON DELETE CASCADE,
-    quantity INTEGER NOT NULL,
-    custom_option JSONB,
-    warnings TEXT[]
+/*
+CREATE TABLE order_items (
+
+	id SERIAL PRIMARY KEY,
+	order_id INTEGER REFERENCES orders(order_id) ON DELETE CASCADE,
+	product_id INTEGER REFERENCES menu_items(product_id) ON DELETE CASCADE,
+	quantity INTEGER NOT NULL,
+	custom_option JSONB,
+	warnings TEXT[]
+
 );
 */
 type OrderRepo struct {
@@ -44,40 +47,41 @@ func NewOrderRepository(db *sql.DB) OrderRepository {
 }
 
 func (o *OrderRepo) Create(order models.Order) error {
-	// Begin a new transaction
 	tx, err := o.db.Begin()
 	if err != nil {
 		return err
 	}
-	defer tx.Rollback() // ГПТ говорит лучше вставить
 
-	// Insert into orders table and get the generated order_id
-	var orderId int
+	var orderID int
 	err = tx.QueryRow(`
-        INSERT INTO orders (customer_name, total_amount, status)
-        VALUES ($1, $2, $3)
-        RETURNING order_id
-    `, order.CustomerName, order.TotalAmount, order.Status).Scan(&orderId)
+		INSERT INTO orders (customer_name, total_amount) 
+		VALUES ($1, $2) RETURNING order_id`, order.CustomerName, 0.0).Scan(&orderID)
 	if err != nil {
+		tx.Rollback()
 		return err
 	}
 
-	// Loop through the order items and insert each one
 	for _, item := range order.Items {
-		var orderItemId int
-		err = tx.QueryRow(`
-            INSERT INTO order_items (order_id, product_id, quantity, custom_option, warnings)
-            VALUES ($1, $2, $3, $4, $5)
-            RETURNING id
-        `, orderId, item.ProductID, item.Quantity, item.CustomOptions, item.Warnings).Scan(&orderItemId)
+		_, err := tx.Exec(`
+			INSERT INTO order_items (order_id, product_id, quantity) 
+			VALUES ($1, $2, $3)`, orderID, item.ProductID, item.Quantity)
 		if err != nil {
+			tx.Rollback()
 			return err
 		}
 	}
 
-	// If everything is successful, commit the transaction
+	_, err = tx.Exec(`
+		INSERT INTO order_status_history (order_id, status) 
+		VALUES ($1, 'pending')`, orderID)
+	if err != nil {
+		tx.Rollback()
+		return err
+	}
+
 	err = tx.Commit()
 	if err != nil {
+		tx.Rollback()
 		return err
 	}
 

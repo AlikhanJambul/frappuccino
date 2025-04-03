@@ -4,7 +4,6 @@ import (
 	"frappuccino/internal/dal"
 	"frappuccino/internal/errorHandle"
 	"frappuccino/models"
-	"strconv"
 )
 
 type OrderService interface {
@@ -45,33 +44,34 @@ func (o *orderService) Create(order models.Order) error {
 		if item.Quantity <= 0 {
 			return errorHandle.QuantityLessZero
 		}
-		if item.ProductID == "" {
+		if item.ProductID <= 0 {
 			return errorHandle.ErrorFormatJson
 		}
 	}
 
 	for _, items := range order.Items {
-		newId, _ := strconv.Atoi(items.ProductID)
-		if exists := o.menuRepo.ExistsByID(newId); !exists {
+		if exists := o.menuRepo.ExistsByID(items.ProductID); !exists {
 			return errorHandle.NotFoundID
 		}
 	}
 
+	menuItems, err := o.menuRepo.GetAll()
+
 	for _, item := range order.Items {
-		err := o.menuRepo.MenuCalcuation(item.ProductID, float64(item.Quantity))
+		err := o.menuRepo.MenuCalcuation(item.ProductID, float64(item.Quantity), menuItems)
 		if err != nil {
 			return err
 		}
 	}
 
 	for _, item := range order.Items {
-		err := o.menuRepo.MenuConsumptionOfIngredients(item.ProductID, float64(item.Quantity), false)
+		err := o.menuRepo.MenuConsumptionOfIngredients(item.ProductID, float64(item.Quantity), false, menuItems)
 		if err != nil {
 			return err
 		}
 	}
 
-	err := o.orderRepo.Create(order)
+	err = o.orderRepo.Create(order)
 	return err
 }
 
@@ -95,92 +95,92 @@ func (o *orderService) GetItem(id string) (models.Order, error) {
 }
 
 func (o *orderService) Update(order models.Order, id string) error {
+	//
+	//if order.Status != "" {
+	//	return errorHandle.ErrorFormatJson
+	//}
+	//
+	//if order.CreatedAt != "" {
+	//	return errorHandle.ErrorFormatJson
+	//}
+	//
+	//oldOrder, err := o.orderRepo.GetItem(id)
+	//if err != nil {
+	//	return err
+	//}
+	//
+	//if oldOrder.Status == "Close" {
+	//	return errorHandle.StatusExists
+	//}
+	//
+	//if oldOrder.CustomerName != order.CustomerName {
+	//	return errorHandle.ChangeName
+	//}
+	//
+	//for _, items := range oldOrder.Items {
+	//	err := o.menuRepo.MenuConsumptionOfIngredients(items.ProductID, float64(items.Quantity), true)
+	//	if err != nil {
+	//		return err
+	//	}
+	//}
+	//
+	//if order.CustomerName == "" || len(order.Items) == 0 {
+	//	return errorHandle.ErrorFormatJson
+	//}
+	//for _, item := range order.Items {
+	//	if item.Quantity <= 0 {
+	//		return errorHandle.QuantityLessZero
+	//	}
+	//	if item.ProductID == "" {
+	//		return errorHandle.ErrorFormatJson
+	//	}
+	//}
+	//
+	//for _, items := range order.Items {
+	//	newId, _ := strconv.Atoi(items.ProductID)
+	//	if exists := o.menuRepo.ExistsByID(newId); !exists {
+	//		return errorHandle.NotFoundID
+	//	}
+	//}
+	//
+	//for _, item := range order.Items {
+	//	err := o.menuRepo.MenuCalcuation(item.ProductID, float64(item.Quantity))
+	//	if err != nil {
+	//		return err
+	//	}
+	//}
+	//
+	//for _, item := range order.Items {
+	//	err := o.menuRepo.MenuConsumptionOfIngredients(item.ProductID, float64(item.Quantity), false)
+	//	if err != nil {
+	//		return err
+	//	}
+	//}
 
-	if order.Status != "" {
-		return errorHandle.ErrorFormatJson
-	}
+	//err = o.orderRepo.Update(order, id)
 
-	if order.CreatedAt != "" {
-		return errorHandle.ErrorFormatJson
-	}
-
-	oldOrder, err := o.orderRepo.GetItem(id)
-	if err != nil {
-		return err
-	}
-
-	if oldOrder.Status == "Close" {
-		return errorHandle.StatusExists
-	}
-
-	if oldOrder.CustomerName != order.CustomerName {
-		return errorHandle.ChangeName
-	}
-
-	for _, items := range oldOrder.Items {
-		err := o.menuRepo.MenuConsumptionOfIngredients(items.ProductID, float64(items.Quantity), true)
-		if err != nil {
-			return err
-		}
-	}
-
-	if order.CustomerName == "" || len(order.Items) == 0 {
-		return errorHandle.ErrorFormatJson
-	}
-	for _, item := range order.Items {
-		if item.Quantity <= 0 {
-			return errorHandle.QuantityLessZero
-		}
-		if item.ProductID == "" {
-			return errorHandle.ErrorFormatJson
-		}
-	}
-
-	for _, items := range order.Items {
-		newId, _ := strconv.Atoi(items.ProductID)
-		if exists := o.menuRepo.ExistsByID(newId); !exists {
-			return errorHandle.NotFoundID
-		}
-	}
-
-	for _, item := range order.Items {
-		err := o.menuRepo.MenuCalcuation(item.ProductID, float64(item.Quantity))
-		if err != nil {
-			return err
-		}
-	}
-
-	for _, item := range order.Items {
-		err := o.menuRepo.MenuConsumptionOfIngredients(item.ProductID, float64(item.Quantity), false)
-		if err != nil {
-			return err
-		}
-	}
-
-	err = o.orderRepo.Update(order, id)
-
-	return err
+	return nil
 }
 
 func (o *orderService) Delete(id string) error {
-	order, err := o.orderRepo.GetItem(id)
-	if err != nil {
-		return err
-	}
-
-	if order.Status == "Close" {
-		return errorHandle.DeleteOrder
-	}
-
-	for _, items := range order.Items {
-		err := o.menuRepo.MenuConsumptionOfIngredients(items.ProductID, float64(items.Quantity), true)
-		if err != nil {
-			return err
-		}
-	}
-
-	err = o.orderRepo.Delete(id)
-	return err
+	//order, err := o.orderRepo.GetItem(id)
+	//if err != nil {
+	//	return err
+	//}
+	//
+	//if order.Status == "Close" {
+	//	return errorHandle.DeleteOrder
+	//}
+	//
+	//for _, items := range order.Items {
+	//	err := o.menuRepo.MenuConsumptionOfIngredients(items.ProductID, float64(items.Quantity), true)
+	//	if err != nil {
+	//		return err
+	//	}
+	//}
+	//
+	//err = o.orderRepo.Delete(id)
+	return nil
 }
 
 func (o *orderService) UpdateStatus(id string) error {
@@ -190,38 +190,38 @@ func (o *orderService) UpdateStatus(id string) error {
 
 func (o *orderService) TotalSum() (float64, error) {
 	var sum float64
-	orders, err := o.orderRepo.GetAll()
-	if err != nil {
-		return 0, err
-	}
-	for _, orderItem := range orders {
-		for _, item := range orderItem.Items {
-			priceItem, err := o.menuRepo.SumOfOrder(item.ProductID)
-			if err != nil {
-				return 0, err
-			}
-			sum += priceItem * float64(item.Quantity)
-		}
-	}
+	//orders, err := o.orderRepo.GetAll()
+	//if err != nil {
+	//	return 0, err
+	//}
+	//for _, orderItem := range orders {
+	//	for _, item := range orderItem.Items {
+	//		priceItem, err := o.menuRepo.SumOfOrder(item.ProductID)
+	//		if err != nil {
+	//			return 0, err
+	//		}
+	//		sum += priceItem * float64(item.Quantity)
+	//	}
+	//}
 	return sum, nil
 }
 
 func (o *orderService) MostPopularItem() (string, error) {
-	popularItem := GetPopularItem{
-		name:     "",
-		quantity: 0,
-	}
-	orders, err := o.GetAll()
-	if err != nil {
-		return "", err
-	}
-	for _, order := range orders {
-		for _, item := range order.Items {
-			if item.Quantity > popularItem.quantity {
-				popularItem.name = item.ProductID
-				popularItem.quantity = item.Quantity
-			}
-		}
-	}
-	return popularItem.name, nil
+	//popularItem := GetPopularItem{
+	//	name:     "",
+	//	quantity: 0,
+	//}
+	//orders, err := o.GetAll()
+	//if err != nil {
+	//	return "", err
+	//}
+	//for _, order := range orders {
+	//	for _, item := range order.Items {
+	//		if item.Quantity > popularItem.quantity {
+	//			popularItem.name = item.ProductID
+	//			popularItem.quantity = item.Quantity
+	//		}
+	//	}
+	//}
+	return "", nil
 }

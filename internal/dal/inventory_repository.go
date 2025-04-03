@@ -13,9 +13,10 @@ type InventoryRepository interface {
 	GetItem(id int) (models.InventoryItem, error)
 	Update(item models.InventoryItem, id int, changeQuantity float64, transactionType string) error
 	Delete(id int) error
-	Calculation(id int, quantity float64) bool
-	ConsumptionOfIngredients(id int, quantity float64, plus bool) error
+	Calculation(id int, quantity float64, inventoryItems []models.InventoryItem) bool
+	ConsumptionOfIngredients(id int, quantity float64, plus bool, inventoryItems []models.InventoryItem) error
 	IdExists(id int) bool
+	UpdateInventory(items []models.InventoryItem) error
 }
 
 type inventoryRepo struct {
@@ -153,19 +154,47 @@ func (i *inventoryRepo) Delete(id int) error {
 	return nil
 }
 
-func (i *inventoryRepo) Calculation(id int, quantity float64) bool {
-	item, err := i.GetItem(id)
-	if err != nil {
+func (i *inventoryRepo) Calculation(id int, quantity float64, inventoryItems []models.InventoryItem) bool {
+	yes := false
+	for _, item := range inventoryItems {
+		if item.Id == id {
+			yes = true
+		}
+	}
+
+	if yes == false {
 		return false
 	}
-	if item.Quantity-quantity < 0 {
-		fkdjklfjlsdfjkld
+
+	for item := range inventoryItems {
+		if inventoryItems[item].Id == id {
+			if inventoryItems[item].Quantity-quantity < 0 {
+				return false
+			}
+			inventoryItems[item].Quantity -= quantity
+		}
 	}
 	return true
 }
 
-func (i *inventoryRepo) ConsumptionOfIngredients(id int, quantity float64, plus bool) error {
-	return nil
+func (i *inventoryRepo) ConsumptionOfIngredients(id int, quantity float64, plus bool, inventoryItems []models.InventoryItem) error {
+	if plus == false {
+		for item := range inventoryItems {
+			if inventoryItems[item].Id == id {
+				inventoryItems[item].Quantity = inventoryItems[item].Quantity - quantity
+			}
+		}
+	} else {
+		for item := range inventoryItems {
+			if inventoryItems[item].Id == id {
+				inventoryItems[item].Quantity += quantity
+			}
+		}
+	}
+
+	err := i.UpdateInventory(inventoryItems)
+
+	return err
 }
 
 func (i *inventoryRepo) IdExists(id int) bool {
@@ -180,4 +209,19 @@ func (i *inventoryRepo) IdExists(id int) bool {
 	}
 
 	return true
+}
+
+func (i *inventoryRepo) UpdateInventory(items []models.InventoryItem) error {
+	for _, item := range items {
+		_, err := i.db.Exec(`
+			UPDATE inventory 
+			SET quantity = $1, updated_at = CURRENT_TIMESTAMP 
+			WHERE ingredient_id = $2`,
+			item.Quantity, item.Id,
+		)
+		if err != nil {
+			return err
+		}
+	}
+	return nil
 }

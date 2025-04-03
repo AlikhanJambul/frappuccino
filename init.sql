@@ -31,12 +31,12 @@ CREATE TABLE inventory (
 );
 
 CREATE TABLE order_items (
-    id SERIAL PRIMARY KEY,
-    order_id INTEGER REFERENCES orders(order_id) ON DELETE CASCADE,
-    product_id INTEGER REFERENCES menu_items(product_id) ON DELETE CASCADE,
-    quantity INTEGER NOT NULL,
-    custom_option JSONB,
-    warnings TEXT[]
+                            id SERIAL PRIMARY KEY,
+                            order_id INTEGER REFERENCES orders(order_id) ON DELETE CASCADE,
+                            product_id INTEGER REFERENCES menu_items(product_id) ON DELETE CASCADE,
+                            quantity INTEGER NOT NULL,
+                            custom_option JSONB,
+                            warnings TEXT[]
 );
 
 CREATE TABLE menu_item_ingredients (

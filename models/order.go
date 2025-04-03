@@ -14,7 +14,7 @@ type Order struct {
 
 type OrderItem struct {
 	OrderId       int             `json:"id"`
-	ProductID     string          `json:"product_id"`
+	ProductID     int             `json:"product_id"`
 	Quantity      int             `json:"quantity"`
 	CustomOptions json.RawMessage `json:"custom_options"` // jsonB type in db
 	Warnings      []string        `json:"warnings"`       // array type in db
