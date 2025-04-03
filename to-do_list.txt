@@ -205,3 +205,21 @@ Alikhan:
     	}
     	return nil
     }
+
+
+
+    	type filter struct {
+    		Q        string
+    		Filter   []string
+    		MinPrice float64
+    		MaxPrice float64
+    	}
+
+    	f := filter{}
+
+    	if r.URL.Query().Has("q") {
+    		f.Q = r.URL.Query().Get("q")
+    	}
+    	if r.URL.Query().Has("minPrice") {
+    		f.MinPrice = r.URL.Query().Get("minPrice")
+    	}

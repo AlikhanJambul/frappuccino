@@ -95,69 +95,74 @@ func (o *orderService) GetItem(id string) (models.Order, error) {
 }
 
 func (o *orderService) Update(order models.Order, id string) error {
-	//
-	//if order.Status != "" {
-	//	return errorHandle.ErrorFormatJson
-	//}
-	//
-	//if order.CreatedAt != "" {
-	//	return errorHandle.ErrorFormatJson
-	//}
-	//
-	//oldOrder, err := o.orderRepo.GetItem(id)
-	//if err != nil {
-	//	return err
-	//}
-	//
-	//if oldOrder.Status == "Close" {
-	//	return errorHandle.StatusExists
-	//}
-	//
-	//if oldOrder.CustomerName != order.CustomerName {
-	//	return errorHandle.ChangeName
-	//}
-	//
-	//for _, items := range oldOrder.Items {
-	//	err := o.menuRepo.MenuConsumptionOfIngredients(items.ProductID, float64(items.Quantity), true)
-	//	if err != nil {
-	//		return err
-	//	}
-	//}
-	//
-	//if order.CustomerName == "" || len(order.Items) == 0 {
-	//	return errorHandle.ErrorFormatJson
-	//}
-	//for _, item := range order.Items {
-	//	if item.Quantity <= 0 {
-	//		return errorHandle.QuantityLessZero
-	//	}
-	//	if item.ProductID == "" {
-	//		return errorHandle.ErrorFormatJson
-	//	}
-	//}
-	//
-	//for _, items := range order.Items {
-	//	newId, _ := strconv.Atoi(items.ProductID)
-	//	if exists := o.menuRepo.ExistsByID(newId); !exists {
-	//		return errorHandle.NotFoundID
-	//	}
-	//}
-	//
-	//for _, item := range order.Items {
-	//	err := o.menuRepo.MenuCalcuation(item.ProductID, float64(item.Quantity))
-	//	if err != nil {
-	//		return err
-	//	}
-	//}
-	//
-	//for _, item := range order.Items {
-	//	err := o.menuRepo.MenuConsumptionOfIngredients(item.ProductID, float64(item.Quantity), false)
-	//	if err != nil {
-	//		return err
-	//	}
-	//}
+	if order.Status != "" {
+		return errorHandle.ErrorFormatJson
+	}
 
-	//err = o.orderRepo.Update(order, id)
+	if order.CreatedAt != "" {
+		return errorHandle.ErrorFormatJson
+	}
+
+	oldOrder, err := o.orderRepo.GetItem(id)
+	if err != nil {
+		return err
+	}
+
+	if oldOrder.Status == "Close" {
+		return errorHandle.StatusExists
+	}
+
+	if oldOrder.CustomerName != order.CustomerName {
+		return errorHandle.ChangeName
+	}
+
+	menuItems, err := o.menuRepo.GetAll()
+
+	if err != nil {
+		return err
+	}
+
+
+	for _, items := range oldOrder.Items {
+		err := o.menuRepo.MenuConsumptionOfIngredients(items.ProductID, float64(items.Quantity), true, menuItems)
+		if err != nil {
+			return err
+		}
+	}
+
+	if order.CustomerName == "" || len(order.Items) == 0 {
+		return errorHandle.ErrorFormatJson
+	}
+	for _, item := range order.Items {
+		if item.Quantity <= 0 {
+			return errorHandle.QuantityLessZero
+		}
+		if item.ProductID <= 0 {
+			return errorHandle.ErrorFormatJson
+		}
+	}
+
+	for _, items := range order.Items {
+		if exists := o.menuRepo.ExistsByID(items.ProductID); !exists {
+			return errorHandle.NotFoundID
+		}
+	}
+
+	for _, item := range order.Items {
+		err := o.menuRepo.MenuCalcuation(item.ProductID, float64(item.Quantity), menuItems)
+		if err != nil {
+			return err
+		}
+	}
+
+	for _, item := range order.Items {
+		err := o.menuRepo.MenuConsumptionOfIngredients(item.ProductID, float64(item.Quantity), false, menuItems)
+		if err != nil {
+			return err
+		}
+	}
+
+	err = o.orderRepo.Update(order, id)
 
 	return nil
 }

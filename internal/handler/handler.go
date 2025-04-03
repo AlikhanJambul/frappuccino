@@ -1,0 +1,38 @@
+package handler
+
+import (
+	"frappuccino/internal/service"
+	"net/http"
+)
+
+func NewHandler(inventoryService service.InventoryService, menuService service.MenuService, orderService service.OrderService) *http.ServeMux {
+	mux := http.NewServeMux()
+
+	inventoryHandler := NewInventoryHandler(inventoryService)
+	menuHandler := NewMenuHandler(menuService)
+	orderHandler := NewOrderHandler(orderService)
+
+	mux.HandleFunc("POST /menu", menuHandler.CreateNewMenu)
+	mux.HandleFunc("GET /menu", menuHandler.GetAllMenu)
+	mux.HandleFunc("GET /menu/{id}", menuHandler.GetItemMenu)
+	mux.HandleFunc("PUT /menu/{id}", menuHandler.UpdateMenu)
+	mux.HandleFunc("DELETE /menu/{id}", menuHandler.DeleteItemFromMenu)
+
+	mux.HandleFunc("POST /inventory", inventoryHandler.CreateNewInventory)
+	mux.HandleFunc("GET /inventory", inventoryHandler.GetAllInventory)
+	mux.HandleFunc("GET /inventory/{id}", inventoryHandler.GetItemInventory)
+	mux.HandleFunc("PUT /inventory/{id}", inventoryHandler.UpdateInventory)
+	mux.HandleFunc("DELETE /inventory/{id}", inventoryHandler.DeleteInventory)
+
+	mux.HandleFunc("POST /orders", orderHandler.CreateOrder)
+	mux.HandleFunc("GET /orders", orderHandler.GetAllOrders)
+	mux.HandleFunc("GET /orders/{id}", orderHandler.GetOrder)
+	mux.HandleFunc("PUT /orders/{id}", orderHandler.UpdateOrder)
+	mux.HandleFunc("DELETE /orders/{id}", orderHandler.DeleteOrder)
+	mux.HandleFunc("POST /orders/{id}/close", orderHandler.StatusClose)
+
+	mux.HandleFunc("GET /reports/total-sales", orderHandler.TotalSales)
+	mux.HandleFunc("GET /reports/popular-items", orderHandler.TheMostPopularItem)
+
+	return mux
+}

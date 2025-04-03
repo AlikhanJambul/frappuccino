@@ -23,6 +23,8 @@ func (o *OrderHandler) CreateOrder(w http.ResponseWriter, r *http.Request) {
 	w.Header().Set("Content-Type", "application/json")
 	slog.Info("Request CreateOrder")
 
+	r.URL.Query().Has()
+
 	var order models.Order
 
 	err := json.NewDecoder(r.Body).Decode(&order)
