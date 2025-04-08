@@ -25,7 +25,7 @@ var (
 )
 
 func CheckErrors(e error) int {
-	if e == IdOrder || e == ItemNameExists || e == ItemIdExists || e == ErrorFormatJson || e == ChangeID || e == PriceLessZero || e == QuantityLessZero {
+	if e == DeleteOrder || e == IdOrder || e == ItemNameExists || e == ItemIdExists || e == ErrorFormatJson || e == ChangeID || e == PriceLessZero || e == QuantityLessZero {
 		return 400
 	}
 	if e == ServerError || e == DbError {

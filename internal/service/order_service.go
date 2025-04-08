@@ -138,7 +138,7 @@ func (o *orderService) Update(order models.Order, id string) error {
 		return err
 	}
 
-	if oldOrder.Status == "Close" {
+	if oldOrder.Status == "closed" {
 		return errorHandle.StatusExists
 	}
 

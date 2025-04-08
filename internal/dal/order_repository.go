@@ -91,7 +91,7 @@ func (o *OrderRepo) Create(order models.Order) error {
 
 func (o *OrderRepo) GetAll() ([]models.Order, error) {
 	rows, err := o.db.Query(`
-        SELECT total_amount, customer_name, status, created_at, updated_at
+        SELECT order_id, total_amount, customer_name, status, created_at, updated_at
         FROM orders
     `)
 
@@ -106,12 +106,12 @@ func (o *OrderRepo) GetAll() ([]models.Order, error) {
 	for rows.Next() {
 		var order models.Order
 
-		if err := rows.Scan(&order.TotalAmount, &order.CustomerName, &order.Status, &order.CreatedAt, &order.UpdatedAt); err != nil {
+		if err := rows.Scan(&order.Id, &order.TotalAmount, &order.CustomerName, &order.Status, &order.CreatedAt, &order.UpdatedAt); err != nil {
 			return nil, errorHandle.ErrorFormatJson
 		}
 
 		orderItemRows, err := o.db.Query(`
-            SELECT o.product_id, oi.quantity
+            SELECT oi.product_id, oi.quantity
             FROM order_items oi
             JOIN orders o ON oi.order_id = o.order_id
             WHERE oi.order_id = $1
@@ -156,14 +156,14 @@ func (o *OrderRepo) GetItem(id int) (models.Order, error) {
         SELECT total_amount, customer_name, status, created_at, updated_at
         FROM orders 
         WHERE order_id = $1
-    `, id).Scan(order.TotalAmount, order.CustomerName, order.Status, order.CreatedAt, order.UpdatedAt)
+    `, id).Scan(&order.TotalAmount, &order.CustomerName, &order.Status, &order.CreatedAt, &order.UpdatedAt)
 
 	if err != nil {
 		return models.Order{}, errorHandle.DbError
 	}
 
 	orderItemRows, err := o.db.Query(`
-        SELECT o.product_id, oi.quantity
+        SELECT oi.product_id, oi.quantity
         FROM order_items oi
         JOIN orders o ON oi.order_id = o.order_id
         WHERE oi.order_id = $1
