@@ -17,10 +17,11 @@ var (
 type OrderRepository interface {
 	Create(order models.Order) error
 	GetAll() ([]models.Order, error)
-	GetItem(id string) (models.Order, error)
-	Update(order models.Order, id string) error
-	Delete(id string) error
-	UpdateStatus(id string) error
+	GetItem(id int) (models.Order, error)
+	Update(order models.Order, id int) error
+	Delete(id int) error
+	UpdateStatus(id int) error
+	ExistsOrder(id int) bool
 }
 
 /*
@@ -89,26 +90,231 @@ func (o *OrderRepo) Create(order models.Order) error {
 }
 
 func (o *OrderRepo) GetAll() ([]models.Order, error) {
-	if len(o.orderMap) == 0 {
-		return nil, errorHandle.EmptyFile
+	rows, err := o.db.Query(`
+        SELECT total_amount, customer_name, status, created_at, updated_at
+        FROM orders
+    `)
+
+	if err != nil {
+		return nil, errorHandle.DbError
 	}
-	return o.orderMap, nil
+
+	defer rows.Close()
+
+	var orders []models.Order
+
+	for rows.Next() {
+		var order models.Order
+
+		if err := rows.Scan(&order.TotalAmount, &order.CustomerName, &order.Status, &order.CreatedAt, &order.UpdatedAt); err != nil {
+			return nil, errorHandle.ErrorFormatJson
+		}
+
+		orderItemRows, err := o.db.Query(`
+            SELECT o.product_id, oi.quantity
+            FROM order_items oi
+            JOIN orders o ON oi.order_id = o.order_id
+            WHERE oi.order_id = $1
+        `, order.Id)
+		if err != nil {
+			return nil, errorHandle.DbError
+		}
+
+		defer orderItemRows.Close()
+
+		var orderItems []models.OrderItem
+
+		for orderItemRows.Next() {
+			var orderItem models.OrderItem
+
+			if err := orderItemRows.Scan(&orderItem.ProductID, &orderItem.Quantity); err != nil {
+				return nil, errorHandle.ErrorFormatJson
+			}
+
+			orderItems = append(orderItems, orderItem)
+		}
+
+		if err := orderItemRows.Err(); err != nil {
+			return nil, errorHandle.ErrorFormatJson
+		}
+
+		order.Items = orderItems
+		orders = append(orders, order)
+	}
+
+	if err := rows.Err(); err != nil {
+		return nil, errorHandle.ErrorFormatJson
+	}
+
+	return orders, nil
 }
 
-func (o *OrderRepo) GetItem(id string) (models.Order, error) {
-	return models.Order{}, errorHandle.NotFoundID
+func (o *OrderRepo) GetItem(id int) (models.Order, error) {
+	var order models.Order
+
+	err := o.db.QueryRow(`
+        SELECT total_amount, customer_name, status, created_at, updated_at
+        FROM orders 
+        WHERE order_id = $1
+    `, id).Scan(order.TotalAmount, order.CustomerName, order.Status, order.CreatedAt, order.UpdatedAt)
+
+	if err != nil {
+		return models.Order{}, errorHandle.DbError
+	}
+
+	orderItemRows, err := o.db.Query(`
+        SELECT o.product_id, oi.quantity
+        FROM order_items oi
+        JOIN orders o ON oi.order_id = o.order_id
+        WHERE oi.order_id = $1
+	`, id)
+
+	if err != nil {
+		return models.Order{}, errorHandle.DbError
+	}
+
+	defer orderItemRows.Close()
+
+	var orderItems []models.OrderItem
+
+	for orderItemRows.Next() {
+		var orderItem models.OrderItem
+
+		if err := orderItemRows.Scan(&orderItem.ProductID, &orderItem.Quantity); err != nil {
+			return models.Order{}, errorHandle.ErrorFormatJson
+		}
+
+		orderItems = append(orderItems, orderItem)
+	}
+
+	if err := orderItemRows.Err(); err != nil {
+		return models.Order{}, errorHandle.ErrorFormatJson
+	}
+
+	order.Items = orderItems
+
+	return order, nil
 }
 
-func (o *OrderRepo) Update(order models.Order, id string) error {
+func (o *OrderRepo) Update(order models.Order, id int) error {
+	tx, err := o.db.Begin()
+
+	if err != nil {
+		return err
+	}
+
+	_, err = tx.Exec(`
+		DELETE FROM order_items 
+		WHERE order_id = $1
+`, id)
+
+	if err != nil {
+		tx.Rollback()
+		return err
+	}
+
+	_, err = tx.Exec(`
+		UPDATE orders
+		SET updated_at = CURRENT_TIMESTAMP
+`)
+
+	if err != nil {
+		tx.Rollback()
+		return err
+	}
+
+	for _, item := range order.Items {
+		_, err := tx.Exec(`
+			INSERT INTO order_items (order_id, product_id, quantity) 
+			VALUES ($1, $2, $3)`, id, item.ProductID, item.Quantity)
+
+		if err != nil {
+			tx.Rollback()
+			return err
+		}
+	}
+
+	err = tx.Commit()
+
+	if err != nil {
+		return err
+	}
+
 	return nil
 }
 
-func (o *OrderRepo) Delete(id string) error {
+func (o *OrderRepo) Delete(id int) error {
+	tx, err := o.db.Begin()
+
+	if err != nil {
+		return err
+	}
+
+	_, err = tx.Exec(`
+		DELETE FROM orders
+		WHERE order_id = $1
+`, id)
+
+	if err != nil {
+		tx.Rollback()
+		return err
+	}
+
+	_, err = tx.Exec(`
+		DELETE FROM order_items
+		WHERE order_id = $1
+`, id)
+
+	if err != nil {
+		tx.Rollback()
+		return err
+	}
+
+	err = tx.Commit()
+
+	if err != nil {
+		return err
+	}
+
 	return nil
 }
 
-func (o *OrderRepo) UpdateStatus(id string) error {
+func (o *OrderRepo) UpdateStatus(id int) error {
+	tx, err := o.db.Begin()
+
+	if err != nil {
+		return err
+	}
+
+	_, err = tx.Exec(`
+		UPDATE orders
+		SET status = 'closed'
+		WHERE order_id = $1
+`, id)
+
+	if err != nil {
+		tx.Rollback()
+		return err
+	}
+
+	err = tx.Commit()
+
+	if err != nil {
+		return err
+	}
+
 	return nil
+}
+
+func (o *OrderRepo) ExistsOrder(id int) bool {
+	var exists bool
+
+	err := o.db.QueryRow("SELECT EXISTS (SELECT 1 FROM orders WHERE order_id = $1)", id).Scan(&exists)
+	if err != nil {
+		return false
+	}
+
+	return exists
 }
 
 func GenerateOrderCode() string {

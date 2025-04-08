@@ -13,7 +13,7 @@ type MenuRepository interface {
 	GetAll() ([]models.MenuItem, error)
 	GetItem(id int) (models.MenuItem, error)
 	Update(item models.MenuItem, id int, oldPrice float64) error
-	Delete(id string) error
+	Delete(id int) error
 	ExistsByID(id int) bool
 	MenuCalcuation(id int, quantity float64, menuItems []models.MenuItem) error
 	MenuConsumptionOfIngredients(id int, quantity float64, plus bool, menuItems []models.MenuItem) error
@@ -211,7 +211,7 @@ func (m *MenuRepo) Update(item models.MenuItem, id int, oldPrice float64) error 
 	return nil
 }
 
-func (m *MenuRepo) Delete(id string) error {
+func (m *MenuRepo) Delete(id int) error {
 	tx, err := m.db.Begin()
 	if err != nil {
 		return err

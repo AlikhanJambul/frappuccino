@@ -4,6 +4,7 @@ import (
 	"frappuccino/internal/dal"
 	"frappuccino/internal/errorHandle"
 	"frappuccino/models"
+	"strconv"
 )
 
 type OrderService interface {
@@ -77,24 +78,53 @@ func (o *orderService) Create(order models.Order) error {
 
 func (o *orderService) GetAll() ([]models.Order, error) {
 	result, err := o.orderRepo.GetAll()
+
 	if err != nil {
 		return nil, err
 	}
+
 	return result, err
 }
 
 func (o *orderService) GetItem(id string) (models.Order, error) {
-	if id == "" {
-		return models.Order{}, errorHandle.ErrorFormatJson
-	}
-	result, err := o.orderRepo.GetItem(id)
+	newId, err := strconv.Atoi(id)
+
 	if err != nil {
 		return models.Order{}, err
 	}
+
+	if newId <= 0 {
+		return models.Order{}, errorHandle.ErrorFormatJson
+	}
+
+	if exists := o.orderRepo.ExistsOrder(newId); !exists {
+		return models.Order{}, errorHandle.NotFoundID
+	}
+
+	result, err := o.orderRepo.GetItem(newId)
+
+	if err != nil {
+		return models.Order{}, err
+	}
+
 	return result, err
 }
 
 func (o *orderService) Update(order models.Order, id string) error {
+	newId, err := strconv.Atoi(id)
+
+	if exists := o.orderRepo.ExistsOrder(newId); !exists {
+		return errorHandle.NotFoundID
+	}
+
+	if err != nil {
+		return err
+	}
+
+	if newId <= 0 {
+		return errorHandle.ErrorFormatJson
+	}
+
 	if order.Status != "" {
 		return errorHandle.ErrorFormatJson
 	}
@@ -103,7 +133,7 @@ func (o *orderService) Update(order models.Order, id string) error {
 		return errorHandle.ErrorFormatJson
 	}
 
-	oldOrder, err := o.orderRepo.GetItem(id)
+	oldOrder, err := o.orderRepo.GetItem(newId)
 	if err != nil {
 		return err
 	}
@@ -122,7 +152,6 @@ func (o *orderService) Update(order models.Order, id string) error {
 		return err
 	}
 
-
 	for _, items := range oldOrder.Items {
 		err := o.menuRepo.MenuConsumptionOfIngredients(items.ProductID, float64(items.Quantity), true, menuItems)
 		if err != nil {
@@ -133,22 +162,20 @@ func (o *orderService) Update(order models.Order, id string) error {
 	if order.CustomerName == "" || len(order.Items) == 0 {
 		return errorHandle.ErrorFormatJson
 	}
+
 	for _, item := range order.Items {
 		if item.Quantity <= 0 {
 			return errorHandle.QuantityLessZero
 		}
+
 		if item.ProductID <= 0 {
 			return errorHandle.ErrorFormatJson
 		}
-	}
 
-	for _, items := range order.Items {
-		if exists := o.menuRepo.ExistsByID(items.ProductID); !exists {
+		if exists := o.menuRepo.ExistsByID(item.ProductID); !exists {
 			return errorHandle.NotFoundID
 		}
-	}
 
-	for _, item := range order.Items {
 		err := o.menuRepo.MenuCalcuation(item.ProductID, float64(item.Quantity), menuItems)
 		if err != nil {
 			return err
@@ -162,34 +189,55 @@ func (o *orderService) Update(order models.Order, id string) error {
 		}
 	}
 
-	err = o.orderRepo.Update(order, id)
+	err = o.orderRepo.Update(order, newId)
 
 	return nil
 }
 
 func (o *orderService) Delete(id string) error {
-	//order, err := o.orderRepo.GetItem(id)
-	//if err != nil {
-	//	return err
-	//}
-	//
-	//if order.Status == "Close" {
-	//	return errorHandle.DeleteOrder
-	//}
-	//
-	//for _, items := range order.Items {
-	//	err := o.menuRepo.MenuConsumptionOfIngredients(items.ProductID, float64(items.Quantity), true)
-	//	if err != nil {
-	//		return err
-	//	}
-	//}
-	//
-	//err = o.orderRepo.Delete(id)
+	newId, err := strconv.Atoi(id)
+
+	if err != nil {
+		return err
+	}
+
+	if newId <= 0 {
+		return errorHandle.ErrorFormatJson
+	}
+
+	if exists := o.orderRepo.ExistsOrder(newId); !exists {
+		return errorHandle.NotFoundID
+	}
+
+	order, err := o.orderRepo.GetItem(newId)
+	if err != nil {
+		return err
+	}
+
+	if order.Status == "closed" {
+		return errorHandle.DeleteOrder
+	}
+
+	err = o.orderRepo.Delete(newId)
 	return nil
 }
 
 func (o *orderService) UpdateStatus(id string) error {
-	err := o.orderRepo.UpdateStatus(id)
+	newId, err := strconv.Atoi(id)
+
+	if err != nil {
+		return err
+	}
+
+	if newId <= 0 {
+		return errorHandle.ErrorFormatJson
+	}
+
+	if exists := o.orderRepo.ExistsOrder(newId); !exists {
+		return errorHandle.NotFoundID
+	}
+
+	err = o.orderRepo.UpdateStatus(newId)
 	return err
 }
 

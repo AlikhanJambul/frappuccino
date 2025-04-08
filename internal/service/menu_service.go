@@ -136,7 +136,13 @@ func (m *menuService) Delete(id string) error {
 		return errorHandle.NotFoundID
 	}
 
-	err = m.menuRepo.Delete(id)
+	newId, err = strconv.Atoi(id)
+
+	if err != nil {
+		return err
+	}
+
+	err = m.menuRepo.Delete(newId)
 
 	return err
 }
