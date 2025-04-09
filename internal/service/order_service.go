@@ -14,8 +14,6 @@ type OrderService interface {
 	Update(item models.Order, id string) error
 	Delete(id string) error
 	UpdateStatus(id string) error
-	TotalSum() (float64, error)
-	MostPopularItem() (string, error)
 }
 
 type orderService struct {
@@ -78,7 +76,6 @@ func (o *orderService) Create(order models.Order) error {
 
 func (o *orderService) GetAll() ([]models.Order, error) {
 	result, err := o.orderRepo.GetAll()
-
 	if err != nil {
 		return nil, err
 	}
@@ -88,7 +85,6 @@ func (o *orderService) GetAll() ([]models.Order, error) {
 
 func (o *orderService) GetItem(id string) (models.Order, error) {
 	newId, err := strconv.Atoi(id)
-
 	if err != nil {
 		return models.Order{}, err
 	}
@@ -102,7 +98,6 @@ func (o *orderService) GetItem(id string) (models.Order, error) {
 	}
 
 	result, err := o.orderRepo.GetItem(newId)
-
 	if err != nil {
 		return models.Order{}, err
 	}
@@ -147,7 +142,6 @@ func (o *orderService) Update(order models.Order, id string) error {
 	}
 
 	menuItems, err := o.menuRepo.GetAll()
-
 	if err != nil {
 		return err
 	}
@@ -196,7 +190,6 @@ func (o *orderService) Update(order models.Order, id string) error {
 
 func (o *orderService) Delete(id string) error {
 	newId, err := strconv.Atoi(id)
-
 	if err != nil {
 		return err
 	}
@@ -224,7 +217,6 @@ func (o *orderService) Delete(id string) error {
 
 func (o *orderService) UpdateStatus(id string) error {
 	newId, err := strconv.Atoi(id)
-
 	if err != nil {
 		return err
 	}
@@ -239,42 +231,4 @@ func (o *orderService) UpdateStatus(id string) error {
 
 	err = o.orderRepo.UpdateStatus(newId)
 	return err
-}
-
-func (o *orderService) TotalSum() (float64, error) {
-	var sum float64
-	//orders, err := o.orderRepo.GetAll()
-	//if err != nil {
-	//	return 0, err
-	//}
-	//for _, orderItem := range orders {
-	//	for _, item := range orderItem.Items {
-	//		priceItem, err := o.menuRepo.SumOfOrder(item.ProductID)
-	//		if err != nil {
-	//			return 0, err
-	//		}
-	//		sum += priceItem * float64(item.Quantity)
-	//	}
-	//}
-	return sum, nil
-}
-
-func (o *orderService) MostPopularItem() (string, error) {
-	//popularItem := GetPopularItem{
-	//	name:     "",
-	//	quantity: 0,
-	//}
-	//orders, err := o.GetAll()
-	//if err != nil {
-	//	return "", err
-	//}
-	//for _, order := range orders {
-	//	for _, item := range order.Items {
-	//		if item.Quantity > popularItem.quantity {
-	//			popularItem.name = item.ProductID
-	//			popularItem.quantity = item.Quantity
-	//		}
-	//	}
-	//}
-	return "", nil
 }

@@ -5,12 +5,13 @@ import (
 	"net/http"
 )
 
-func NewHandler(inventoryService service.InventoryService, menuService service.MenuService, orderService service.OrderService) *http.ServeMux {
+func NewHandler(reportService service.ReportService, inventoryService service.InventoryService, menuService service.MenuService, orderService service.OrderService) *http.ServeMux {
 	mux := http.NewServeMux()
 
 	inventoryHandler := NewInventoryHandler(inventoryService)
 	menuHandler := NewMenuHandler(menuService)
 	orderHandler := NewOrderHandler(orderService)
+	reportHandler := NewReportHandler(reportService)
 
 	mux.HandleFunc("POST /menu", menuHandler.CreateNewMenu)
 	mux.HandleFunc("GET /menu", menuHandler.GetAllMenu)
@@ -31,8 +32,8 @@ func NewHandler(inventoryService service.InventoryService, menuService service.M
 	mux.HandleFunc("DELETE /orders/{id}", orderHandler.DeleteOrder)
 	mux.HandleFunc("POST /orders/{id}/close", orderHandler.StatusClose)
 
-	mux.HandleFunc("GET /reports/total-sales", orderHandler.TotalSales)
-	mux.HandleFunc("GET /reports/popular-items", orderHandler.TheMostPopularItem)
+	mux.HandleFunc("GET /reports/total-sales", reportHandler.TotalSales)
+	mux.HandleFunc("GET /reports/popular-items", reportHandler.TheMostPopularItem)
 
 	return mux
 }

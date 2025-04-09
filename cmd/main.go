@@ -26,7 +26,10 @@ func main() {
 	orderRepo := dal.NewOrderRepository(psqlDb)
 	orderService := service.NewOrderService(orderRepo, menuRepo, inventoryRepo)
 
-	mux := handler.NewHandler(inventoryService, menuService, orderService)
+	reportRepo := dal.NewReportRepository(psqlDb)
+	reportService := service.NewReportService(reportRepo, orderRepo, menuRepo, inventoryRepo)
+
+	mux := handler.NewHandler(reportService, inventoryService, menuService, orderService)
 
 	slog.Info("Server is running port 8080")
 	if err := http.ListenAndServe(":8080", mux); err != nil {
