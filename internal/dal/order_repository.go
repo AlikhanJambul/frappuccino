@@ -5,6 +5,7 @@ import (
 	"fmt"
 	"frappuccino/internal/errorHandle"
 	"frappuccino/models"
+	"time"
 )
 
 var (
@@ -22,6 +23,7 @@ type OrderRepository interface {
 	Delete(id int) error
 	UpdateStatus(id int) error
 	ExistsOrder(id int) bool
+	SelectOfOrderedItems(startDate, endDate time.Time) (map[string]int, error)
 }
 
 /*
@@ -315,6 +317,38 @@ func (o *OrderRepo) ExistsOrder(id int) bool {
 	}
 
 	return exists
+}
+
+func (o *OrderRepo) SelectOfOrderedItems(startDate, endDate time.Time) (map[string]int, error) {
+	query := `
+		SELECT mi.name, SUM(oi.quantity) 
+		FROM order_items oi
+		JOIN menu_items mi ON oi.product_id = mi.product_id
+		JOIN orders o ON oi.order_id = o.order_id
+		WHERE o.created_at BETWEEN $1 AND $2
+		GROUP BY mi.name;
+	`
+
+	rows, err := o.db.Query(query, startDate, endDate)
+	if err != nil {
+		return nil, errorHandle.DbError
+	}
+
+	var orderedItems = make(map[string]int)
+
+	for rows.Next() {
+		var name string
+		var quantity int
+
+		if err := rows.Scan(&name, &quantity); err != nil {
+			return nil, errorHandle.ErrorFormatJson
+		}
+
+		orderedItems[name] = quantity
+
+	}
+
+	return orderedItems, nil
 }
 
 func GenerateOrderCode() string {

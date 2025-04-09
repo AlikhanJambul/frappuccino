@@ -128,3 +128,19 @@ func (o *OrderHandler) StatusClose(w http.ResponseWriter, r *http.Request) {
 	}
 	JsonWriter(w, 200, "Order has been updated succesful", nil)
 }
+
+func (o *OrderHandler) NumberOfOrderedItems(w http.ResponseWriter, r *http.Request) {
+	w.Header().Set("Content-Type", "application/json")
+
+	startDateStr := r.URL.Query().Get("startDate")
+	endDateStr := r.URL.Query().Get("endDate")
+
+	result, err := o.service.NumberOfOrderedItems(startDateStr, endDateStr)
+	if err != nil {
+		slog.Warn(err.Error())
+		JsonWriter(w, 500, "", err)
+		return
+	}
+
+	ResponseInJSON(w, 200, result)
+}

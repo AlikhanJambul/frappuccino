@@ -25,6 +25,7 @@ func (rh *ReportHandler) TotalSales(w http.ResponseWriter, r *http.Request) {
 		JsonWriter(w, 500, "", err)
 		return
 	}
+
 	TotalSalesAndPopularItemResponse(w, 200, totalSum, "")
 }
 

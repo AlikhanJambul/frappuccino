@@ -5,6 +5,7 @@ import (
 	"frappuccino/internal/errorHandle"
 	"frappuccino/models"
 	"strconv"
+	"time"
 )
 
 type OrderService interface {
@@ -14,6 +15,7 @@ type OrderService interface {
 	Update(item models.Order, id string) error
 	Delete(id string) error
 	UpdateStatus(id string) error
+	NumberOfOrderedItems(startDateStr, endDateStr string) (map[string]int, error)
 }
 
 type orderService struct {
@@ -231,4 +233,35 @@ func (o *orderService) UpdateStatus(id string) error {
 
 	err = o.orderRepo.UpdateStatus(newId)
 	return err
+}
+
+func (o *orderService) NumberOfOrderedItems(startDateStr, endDateStr string) (map[string]int, error) {
+	var startDate, endDate time.Time
+	var err error
+
+	if startDateStr != "" {
+		startDate, err = time.Parse("02.01.2006", startDateStr)
+		if err != nil {
+			return nil, err
+		}
+	} else {
+		startDate = time.Now().AddDate(0, 0, -30)
+	}
+
+	if endDateStr != "" {
+		endDate, err = time.Parse("02.01.2006", endDateStr)
+		if err != nil {
+			return nil, err
+		}
+	} else {
+		endDate = time.Now()
+	}
+
+	orderItems, err := o.orderRepo.SelectOfOrderedItems(startDate, endDate)
+
+	if err != nil {
+		return nil, err
+	}
+
+	return orderItems, nil
 }

@@ -110,3 +110,11 @@ func JsonWriterItemForInventory(w http.ResponseWriter, statusCode int, itemInven
 		http.Error(w, fmt.Sprintf("Error encoding JSON: %v", err), http.StatusInternalServerError)
 	}
 }
+
+func ResponseInJSON(w http.ResponseWriter, statusCode int, object interface{}) {
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(statusCode)
+	if err := json.NewEncoder(w).Encode(object); err != nil {
+		http.Error(w, `{"error": "Failed to encode JSON"}`, http.StatusInternalServerError)
+	}
+}

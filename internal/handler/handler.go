@@ -31,6 +31,7 @@ func NewHandler(reportService service.ReportService, inventoryService service.In
 	mux.HandleFunc("PUT /orders/{id}", orderHandler.UpdateOrder)
 	mux.HandleFunc("DELETE /orders/{id}", orderHandler.DeleteOrder)
 	mux.HandleFunc("POST /orders/{id}/close", orderHandler.StatusClose)
+	mux.HandleFunc("GET /orders/numberOfOrderedItems", orderHandler.NumberOfOrderedItems)
 
 	mux.HandleFunc("GET /reports/total-sales", reportHandler.TotalSales)
 	mux.HandleFunc("GET /reports/popular-items", reportHandler.TheMostPopularItem)
