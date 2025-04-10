@@ -1,10 +1,17 @@
 package service
 
-import "frappuccino/internal/dal"
+import (
+	"fmt"
+	"frappuccino/internal/dal"
+	"frappuccino/internal/errorHandle"
+	"strconv"
+	"strings"
+)
 
 type ReportService interface {
 	TotalSum() (float64, error)
 	MostPopularItem() (string, error)
+	Search(q, filter, maxPrice, minPrice string) error
 }
 
 type reportService struct {
@@ -24,21 +31,21 @@ func NewReportService(reportRepo dal.ReportRepository, orderRepo dal.OrderReposi
 }
 
 func (rh *reportService) TotalSum() (float64, error) {
-	var sum float64
-	orders, err := rh.orderRepo.GetAll()
-	if err != nil {
-		return 0, err
-	}
-	for _, orderItem := range orders {
-		for _, item := range orderItem.Items {
-			priceItem, err := rh.menuRepo.SumOfOrder(item.ProductID)
-			if err != nil {
-				return 0, err
-			}
-			sum += priceItem * float64(item.Quantity)
-		}
-	}
-	return sum, nil
+	// var sum float64
+	// orders, err := rh.orderRepo.GetAll()
+	// if err != nil {
+	// 	return 0, err
+	// }
+	// for _, orderItem := range orders {
+	// 	for _, item := range orderItem.Items {
+	// 		priceItem, err := rh.menuRepo.SumOfOrder(item.ProductID)
+	// 		if err != nil {
+	// 			return 0, err
+	// 		}
+	// 		sum += priceItem * float64(item.Quantity)
+	// 	}
+	// }
+	return 0, nil
 }
 
 func (rh *reportService) MostPopularItem() (string, error) {
@@ -59,4 +66,37 @@ func (rh *reportService) MostPopularItem() (string, error) {
 	// 	}
 	// }
 	return "", nil
+}
+
+func (rh *reportService) Search(q, filter, maxPrice, minPrice string) error {
+	if q == "" {
+		return errorHandle.EmptyQ
+	}
+	newQ := strings.Split(q, " ")
+
+	var filters []string
+
+	if filter != "" {
+		filters = strings.Split(filter, ",")
+	}
+
+	for _, v := range filters {
+		if v != "orders" || v != "menu" {
+			return errorHandle.IncorrectFilter
+		}
+	}
+
+	max, err := strconv.Atoi(maxPrice)
+	if err != nil {
+		return errorHandle.IncorrectPrice
+	}
+
+	min, err := strconv.Atoi(minPrice)
+	if err != nil {
+		return errorHandle.IncorrectPrice
+	}
+
+	fmt.Println(newQ, filters, max, min)
+
+	return nil
 }

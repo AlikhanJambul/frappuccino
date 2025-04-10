@@ -17,7 +17,7 @@ type MenuRepository interface {
 	ExistsByID(id int) bool
 	MenuCalcuation(id int, quantity float64, menuItems []models.MenuItem) error
 	MenuConsumptionOfIngredients(id int, quantity float64, plus bool, menuItems []models.MenuItem) error
-	SumOfOrder(id int) (float64, error)
+	SumOfOrder(products_id []int) (float64, error)
 }
 
 type MenuRepo struct {
@@ -253,7 +253,6 @@ func (m *MenuRepo) ExistsByID(id int) bool {
 
 func (m *MenuRepo) MenuCalcuation(id int, quantity float64, menuItems []models.MenuItem) error {
 	inventoryItems, err := m.inventoryRepos.GetAll()
-
 	if err != nil {
 		return errorHandle.DbError
 	}
@@ -272,7 +271,6 @@ func (m *MenuRepo) MenuCalcuation(id int, quantity float64, menuItems []models.M
 
 func (m *MenuRepo) MenuConsumptionOfIngredients(id int, quantity float64, plus bool, menuItems []models.MenuItem) error {
 	inventoryItems, err := m.inventoryRepos.GetAll()
-
 	if err != nil {
 		return errorHandle.DbError
 	}
@@ -289,6 +287,23 @@ func (m *MenuRepo) MenuConsumptionOfIngredients(id int, quantity float64, plus b
 	return nil
 }
 
-func (m *MenuRepo) SumOfOrder(id int) (float64, error) {
-	return 0, errorHandle.ItemIdExists
+func (m *MenuRepo) SumOfOrder(products_id []int) (float64, error) {
+	var sum float64
+
+	for _, id := range products_id {
+		var price float64
+
+		err := m.db.QueryRow(`
+			SELECT price
+			FROM menu_items
+			WHERE product_id = $1
+		`, id).Scan(&price)
+		if err != nil {
+			return 0.0, err
+		}
+
+		sum += price
+	}
+
+	return sum, nil
 }

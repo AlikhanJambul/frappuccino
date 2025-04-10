@@ -72,6 +72,19 @@ func (o *orderService) Create(order models.Order) error {
 		}
 	}
 
+	orderProducts := []int{}
+
+	for _, item := range order.Items {
+		orderProducts = append(orderProducts, item.ProductID)
+	}
+
+	totalSum, err := o.menuRepo.SumOfOrder(orderProducts)
+	if err != nil {
+		return err
+	}
+
+	order.TotalAmount = totalSum
+
 	err = o.orderRepo.Create(order)
 	return err
 }
@@ -118,15 +131,7 @@ func (o *orderService) Update(order models.Order, id string) error {
 		return err
 	}
 
-	if newId <= 0 {
-		return errorHandle.ErrorFormatJson
-	}
-
-	if order.Status != "" {
-		return errorHandle.ErrorFormatJson
-	}
-
-	if order.CreatedAt != "" {
+	if order.CreatedAt != "" || newId <= 0 || order.Status != "" {
 		return errorHandle.ErrorFormatJson
 	}
 
@@ -184,6 +189,19 @@ func (o *orderService) Update(order models.Order, id string) error {
 			return err
 		}
 	}
+
+	orderProducts := []int{}
+
+	for _, item := range order.Items {
+		orderProducts = append(orderProducts, item.ProductID)
+	}
+
+	totalSum, err := o.menuRepo.SumOfOrder(orderProducts)
+	if err != nil {
+		return err
+	}
+
+	order.TotalAmount = totalSum
 
 	err = o.orderRepo.Update(order, newId)
 
@@ -258,7 +276,6 @@ func (o *orderService) NumberOfOrderedItems(startDateStr, endDateStr string) (ma
 	}
 
 	orderItems, err := o.orderRepo.SelectOfOrderedItems(startDate, endDate)
-
 	if err != nil {
 		return nil, err
 	}

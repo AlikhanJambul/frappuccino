@@ -22,10 +22,13 @@ var (
 	ChangeName         = errors.New("You can't update the name of customer")
 	StatusExists       = errors.New("Status already close")
 	DeleteOrder        = errors.New("You can't delete the order")
+	EmptyQ             = errors.New("q can't be empty")
+	IncorrectPrice     = errors.New("Price isn't correct")
+	IncorrectFilter    = errors.New("Filter should has orders or menu")
 )
 
 func CheckErrors(e error) int {
-	if e == DeleteOrder || e == IdOrder || e == ItemNameExists || e == ItemIdExists || e == ErrorFormatJson || e == ChangeID || e == PriceLessZero || e == QuantityLessZero {
+	if e == DeleteOrder || e == IdOrder || e == ItemNameExists || e == ItemIdExists || e == ErrorFormatJson || e == ChangeID || e == PriceLessZero || e == QuantityLessZero || e == EmptyQ || e == IncorrectFilter || e == IncorrectPrice {
 		return 400
 	}
 	if e == ServerError || e == DbError {

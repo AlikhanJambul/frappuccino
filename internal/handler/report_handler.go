@@ -1,6 +1,7 @@
 package handler
 
 import (
+	"fmt"
 	. "frappuccino/internal/handler/utils"
 	"frappuccino/internal/service"
 	"log/slog"
@@ -40,3 +41,16 @@ func (rh *ReportHandler) TheMostPopularItem(w http.ResponseWriter, r *http.Reque
 	}
 	TotalSalesAndPopularItemResponse(w, 200, 0, popularItem)
 }
+
+func (rh *ReportHandler) Search(w http.ResponseWriter, r *http.Request) {
+	w.Header().Set("Content-Type", "application/json")
+
+	q := r.URL.Query().Get("q")
+	filter := r.URL.Query().Get("filter")
+	minPrice := r.URL.Query().Get("minPrice")
+	maxPrice := r.URL.Query().Get("maxPrice")
+
+	fmt.Println(q, filter, maxPrice, minPrice)
+}
+
+// GET /reports/search?q=chocolate cake&filter=menu,orders&minPrice=10

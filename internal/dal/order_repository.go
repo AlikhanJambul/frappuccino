@@ -58,7 +58,7 @@ func (o *OrderRepo) Create(order models.Order) error {
 	var orderID int
 	err = tx.QueryRow(`
 		INSERT INTO orders (customer_name, total_amount) 
-		VALUES ($1, $2) RETURNING order_id`, order.CustomerName, 0.0).Scan(&orderID)
+		VALUES ($1, $2) RETURNING order_id`, order.CustomerName, order.TotalAmount).Scan(&orderID)
 	if err != nil {
 		tx.Rollback()
 		return err
@@ -96,7 +96,6 @@ func (o *OrderRepo) GetAll() ([]models.Order, error) {
         SELECT order_id, total_amount, customer_name, status, created_at, updated_at
         FROM orders
     `)
-
 	if err != nil {
 		return nil, errorHandle.DbError
 	}
@@ -159,7 +158,6 @@ func (o *OrderRepo) GetItem(id int) (models.Order, error) {
         FROM orders 
         WHERE order_id = $1
     `, id).Scan(&order.TotalAmount, &order.CustomerName, &order.Status, &order.CreatedAt, &order.UpdatedAt)
-
 	if err != nil {
 		return models.Order{}, errorHandle.DbError
 	}
@@ -170,7 +168,6 @@ func (o *OrderRepo) GetItem(id int) (models.Order, error) {
         JOIN orders o ON oi.order_id = o.order_id
         WHERE oi.order_id = $1
 	`, id)
-
 	if err != nil {
 		return models.Order{}, errorHandle.DbError
 	}
@@ -200,7 +197,6 @@ func (o *OrderRepo) GetItem(id int) (models.Order, error) {
 
 func (o *OrderRepo) Update(order models.Order, id int) error {
 	tx, err := o.db.Begin()
-
 	if err != nil {
 		return err
 	}
@@ -217,8 +213,8 @@ func (o *OrderRepo) Update(order models.Order, id int) error {
 
 	_, err = tx.Exec(`
 		UPDATE orders
-		SET updated_at = CURRENT_TIMESTAMP
-`)
+		SET updated_at = CURRENT_TIMESTAMP, total_amount = $1
+`, order.TotalAmount)
 
 	if err != nil {
 		tx.Rollback()
@@ -229,7 +225,6 @@ func (o *OrderRepo) Update(order models.Order, id int) error {
 		_, err := tx.Exec(`
 			INSERT INTO order_items (order_id, product_id, quantity) 
 			VALUES ($1, $2, $3)`, id, item.ProductID, item.Quantity)
-
 		if err != nil {
 			tx.Rollback()
 			return err
@@ -247,7 +242,6 @@ func (o *OrderRepo) Update(order models.Order, id int) error {
 
 func (o *OrderRepo) Delete(id int) error {
 	tx, err := o.db.Begin()
-
 	if err != nil {
 		return err
 	}
@@ -283,7 +277,6 @@ func (o *OrderRepo) Delete(id int) error {
 
 func (o *OrderRepo) UpdateStatus(id int) error {
 	tx, err := o.db.Begin()
-
 	if err != nil {
 		return err
 	}
@@ -334,7 +327,7 @@ func (o *OrderRepo) SelectOfOrderedItems(startDate, endDate time.Time) (map[stri
 		return nil, errorHandle.DbError
 	}
 
-	var orderedItems = make(map[string]int)
+	orderedItems := make(map[string]int)
 
 	for rows.Next() {
 		var name string
