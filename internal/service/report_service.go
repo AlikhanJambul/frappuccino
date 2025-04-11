@@ -1,9 +1,9 @@
 package service
 
 import (
-	"fmt"
 	"frappuccino/internal/dal"
 	"frappuccino/internal/errorHandle"
+	"frappuccino/models"
 	"strconv"
 	"strings"
 )
@@ -72,7 +72,6 @@ func (rh *reportService) Search(q, filter, maxPrice, minPrice string) error {
 	if q == "" {
 		return errorHandle.EmptyQ
 	}
-	newQ := strings.Split(q, " ")
 
 	var filters []string
 
@@ -86,17 +85,53 @@ func (rh *reportService) Search(q, filter, maxPrice, minPrice string) error {
 		}
 	}
 
-	max, err := strconv.Atoi(maxPrice)
-	if err != nil {
-		return errorHandle.IncorrectPrice
+	var maxPriceInt, minPriceInt int
+
+	shouldValidateRange := true
+
+	if minPrice != "" {
+		var err error
+		minPriceInt, err = strconv.Atoi(minPrice)
+		if err != nil {
+			return errorHandle.IncorrectPrice
+		}
+	} else {
+		minPriceInt = -123
+		shouldValidateRange = false
 	}
 
-	min, err := strconv.Atoi(minPrice)
-	if err != nil {
-		return errorHandle.IncorrectPrice
+	if maxPrice != "" {
+		var err error
+		maxPriceInt, err = strconv.Atoi(maxPrice)
+		if err != nil {
+			return errorHandle.IncorrectPrice
+		}
+	} else {
+		maxPriceInt = -123
+		shouldValidateRange = false
 	}
 
-	fmt.Println(newQ, filters, max, min)
+	if shouldValidateRange {
+		if minPriceInt < 0 || maxPriceInt <= 0 || minPriceInt > maxPriceInt {
+			return errorHandle.IncorrectPrice
+		}
+	}
+
+	var resultSearch models.SearchResult
+
+	for _, filter := range filters {
+		switch filter {
+		case "menu":
+			menuItemsSearch, err := rh.reportRepo.SearchMenu(q, minPriceInt, maxPriceInt)
+			if err != nil {
+				return err
+			}
+
+			resultSearch.TotalMatches += menuItemsSearch.TotalMatches
+			resultSearch.MenuItems = append(resultSearch.MenuItems, menuItemsSearch.MenuItems...)
+		case "orders":
+		}
+	}
 
 	return nil
 }
