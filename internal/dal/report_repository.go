@@ -14,8 +14,8 @@ import (
 type ReportRepository interface {
 	SearchMenu(q string, minPrice, maxPrice int) (models.SearchResult, error)
 	SearchOrder(q string, minPrice, maxPrice int) (models.SearchResult, error)
-	GetOrderedItemsByDay(month string) ([]models.OrderItemReport, error)
-	GetOrderedItemsByMonth(year int) ([]models.OrderItemReport, error)
+	GetOrderedItemsByDay(month string) (models.OrderItemReport, error)
+	GetOrderedItemsByMonth(year int) (models.OrderItemReport, error)
 }
 
 type reportRepo struct {
@@ -141,14 +141,14 @@ func (rp *reportRepo) SearchOrder(q string, minPrice, maxPrice int) (models.Sear
 	return searchResult, nil
 }
 
-func (rp *reportRepo) GetOrderedItemsByDay(month string) ([]models.OrderItemReport, error) {
+func (rp *reportRepo) GetOrderedItemsByDay(month string) (models.OrderItemReport, error) {
 	if month == "" {
-		return nil, errorHandle.IncorrectMonth
+		return models.OrderItemReport{}, errorHandle.IncorrectMonth
 	}
 
 	monthInt, err := time.Parse("January", month)
 	if err != nil {
-		return nil, fmt.Errorf("invalid month name: %w", err)
+		return models.OrderItemReport{}, fmt.Errorf("invalid month name: %w", err)
 	}
 	monthNumber := int(monthInt.Month())
 
@@ -162,30 +162,32 @@ func (rp *reportRepo) GetOrderedItemsByDay(month string) ([]models.OrderItemRepo
 
 	rows, err := rp.db.Query(query, monthNumber)
 	if err != nil {
-		return nil, fmt.Errorf("ошибка выполнения запроса: %v", err)
+		return models.OrderItemReport{}, fmt.Errorf("ошибка выполнения запроса: %v", err)
 	}
 	defer rows.Close()
 
-	var result []models.OrderItemReport
+	orderedItems := make(map[string]int)
 	for rows.Next() {
 		var day string
 		var count int
 		if err := rows.Scan(&day, &count); err != nil {
-			return nil, err
+			return models.OrderItemReport{}, err
 		}
 
-		result = append(result, models.OrderItemReport{
-			Period: day,
-			Count:  count,
-		})
+		orderedItems[day] = count
+	}
+	result := models.OrderItemReport{
+		Period:       "day",
+		Month:        month,
+		OrderedItems: orderedItems,
 	}
 
 	return result, nil
 }
 
-func (rp *reportRepo) GetOrderedItemsByMonth(year int) ([]models.OrderItemReport, error) {
+func (rp *reportRepo) GetOrderedItemsByMonth(year int) (models.OrderItemReport, error) {
 	if year == 0 {
-		return nil, errorHandle.IncorrectYear
+		return models.OrderItemReport{}, errorHandle.IncorrectYear
 	}
 
 	query := `
@@ -198,22 +200,24 @@ func (rp *reportRepo) GetOrderedItemsByMonth(year int) ([]models.OrderItemReport
 
 	rows, err := rp.db.Query(query, year)
 	if err != nil {
-		return nil, err
+		return models.OrderItemReport{}, err
 	}
 	defer rows.Close()
 
-	var result []models.OrderItemReport
+	orderedItems := make(map[string]int)
 	for rows.Next() {
 		var month string
 		var count int
 		if err := rows.Scan(&month, &count); err != nil {
-			return nil, err
+			return models.OrderItemReport{}, err
 		}
 
-		result = append(result, models.OrderItemReport{
-			Period: strings.TrimSpace(month),
-			Count:  count,
-		})
+		orderedItems[month] = count
+	}
+	result := models.OrderItemReport{
+		Period:       "month",
+		Year:         strings.Trim(string(year), " "), // You can set the Year as needed
+		OrderedItems: orderedItems,
 	}
 
 	return result, nil
