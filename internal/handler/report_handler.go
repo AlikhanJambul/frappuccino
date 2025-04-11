@@ -1,7 +1,6 @@
 package handler
 
 import (
-	"fmt"
 	. "frappuccino/internal/handler/utils"
 	"frappuccino/internal/service"
 	"log/slog"
@@ -50,7 +49,14 @@ func (rh *ReportHandler) Search(w http.ResponseWriter, r *http.Request) {
 	minPrice := r.URL.Query().Get("minPrice")
 	maxPrice := r.URL.Query().Get("maxPrice")
 
-	fmt.Println(q, filter, maxPrice, minPrice)
+	result, err := rh.service.Search(q, filter, maxPrice, minPrice)
+	if err != nil {
+		slog.Warn(err.Error())
+		JsonWriter(w, 500, "", err)
+		return
+	}
+
+	ResponseInJSON(w, 200, result)
 }
 
 // GET /reports/search?q=chocolate cake&filter=menu,orders&minPrice=10

@@ -11,7 +11,7 @@ import (
 type ReportService interface {
 	TotalSum() (float64, error)
 	MostPopularItem() (string, error)
-	Search(q, filter, maxPrice, minPrice string) error
+	Search(q, filter, maxPrice, minPrice string) (models.SearchResult, error)
 }
 
 type reportService struct {
@@ -68,9 +68,9 @@ func (rh *reportService) MostPopularItem() (string, error) {
 	return "", nil
 }
 
-func (rh *reportService) Search(q, filter, maxPrice, minPrice string) error {
+func (rh *reportService) Search(q, filter, maxPrice, minPrice string) (models.SearchResult, error) {
 	if q == "" {
-		return errorHandle.EmptyQ
+		return models.SearchResult{}, errorHandle.EmptyQ
 	}
 
 	var filters []string
@@ -79,11 +79,12 @@ func (rh *reportService) Search(q, filter, maxPrice, minPrice string) error {
 		filters = strings.Split(filter, ",")
 	}
 
-	for _, v := range filters {
-		if v != "orders" || v != "menu" {
-			return errorHandle.IncorrectFilter
-		}
-	}
+	// for _, v := range filters {
+	// 	slog.Info(v)
+	// 	if v != "orders" || v != "menu" {
+	// 		return models.SearchResult{}, errorHandle.IncorrectFilter
+	// 	}
+	// }
 
 	var maxPriceInt, minPriceInt int
 
@@ -93,7 +94,7 @@ func (rh *reportService) Search(q, filter, maxPrice, minPrice string) error {
 		var err error
 		minPriceInt, err = strconv.Atoi(minPrice)
 		if err != nil {
-			return errorHandle.IncorrectPrice
+			return models.SearchResult{}, errorHandle.IncorrectPrice
 		}
 	} else {
 		minPriceInt = -123
@@ -104,7 +105,7 @@ func (rh *reportService) Search(q, filter, maxPrice, minPrice string) error {
 		var err error
 		maxPriceInt, err = strconv.Atoi(maxPrice)
 		if err != nil {
-			return errorHandle.IncorrectPrice
+			return models.SearchResult{}, errorHandle.IncorrectPrice
 		}
 	} else {
 		maxPriceInt = -123
@@ -113,7 +114,7 @@ func (rh *reportService) Search(q, filter, maxPrice, minPrice string) error {
 
 	if shouldValidateRange {
 		if minPriceInt < 0 || maxPriceInt <= 0 || minPriceInt > maxPriceInt {
-			return errorHandle.IncorrectPrice
+			return models.SearchResult{}, errorHandle.IncorrectPrice
 		}
 	}
 
@@ -124,14 +125,21 @@ func (rh *reportService) Search(q, filter, maxPrice, minPrice string) error {
 		case "menu":
 			menuItemsSearch, err := rh.reportRepo.SearchMenu(q, minPriceInt, maxPriceInt)
 			if err != nil {
-				return err
+				return models.SearchResult{}, err
 			}
 
 			resultSearch.TotalMatches += menuItemsSearch.TotalMatches
 			resultSearch.MenuItems = append(resultSearch.MenuItems, menuItemsSearch.MenuItems...)
 		case "orders":
+			orderItemsSearch, err := rh.reportRepo.SearchOrder(q, minPriceInt, maxPriceInt)
+			if err != nil {
+				return models.SearchResult{}, err
+			}
+
+			resultSearch.TotalMatches += orderItemsSearch.TotalMatches
+			resultSearch.Orders = append(resultSearch.Orders, orderItemsSearch.Orders...)
 		}
 	}
 
-	return nil
+	return resultSearch, nil
 }
