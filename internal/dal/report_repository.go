@@ -3,8 +3,10 @@ package dal
 import (
 	"database/sql"
 	"fmt"
+	"frappuccino/internal/errorHandle"
 	"frappuccino/models"
 	"strings"
+	"time"
 
 	"github.com/lib/pq"
 )
@@ -12,6 +14,8 @@ import (
 type ReportRepository interface {
 	SearchMenu(q string, minPrice, maxPrice int) (models.SearchResult, error)
 	SearchOrder(q string, minPrice, maxPrice int) (models.SearchResult, error)
+	GetOrderedItemsByDay(month string) ([]models.OrderItemReport, error)
+	GetOrderedItemsByMonth(year int) ([]models.OrderItemReport, error)
 }
 
 type reportRepo struct {
@@ -135,4 +139,82 @@ func (rp *reportRepo) SearchOrder(q string, minPrice, maxPrice int) (models.Sear
 	}
 
 	return searchResult, nil
+}
+
+func (rp *reportRepo) GetOrderedItemsByDay(month string) ([]models.OrderItemReport, error) {
+	if month == "" {
+		return nil, errorHandle.IncorrectMonth
+	}
+
+	monthInt, err := time.Parse("January", month)
+	if err != nil {
+		return nil, fmt.Errorf("invalid month name: %w", err)
+	}
+	monthNumber := int(monthInt.Month())
+
+	query := `
+        SELECT EXTRACT(DAY FROM created_at) AS day, COUNT(*) 
+        FROM orders 
+        WHERE EXTRACT(MONTH FROM created_at) = $1        
+        GROUP BY day
+        ORDER BY day;
+    `
+
+	rows, err := rp.db.Query(query, monthNumber)
+	if err != nil {
+		return nil, fmt.Errorf("ошибка выполнения запроса: %v", err)
+	}
+	defer rows.Close()
+
+	var result []models.OrderItemReport
+	for rows.Next() {
+		var day string
+		var count int
+		if err := rows.Scan(&day, &count); err != nil {
+			return nil, err
+		}
+
+		result = append(result, models.OrderItemReport{
+			Period: day,
+			Count:  count,
+		})
+	}
+
+	return result, nil
+}
+
+func (rp *reportRepo) GetOrderedItemsByMonth(year int) ([]models.OrderItemReport, error) {
+	if year == 0 {
+		return nil, errorHandle.IncorrectYear
+	}
+
+	query := `
+        SELECT TO_CHAR(created_at, 'Month') AS month, COUNT(*) 
+        FROM orders 
+        WHERE EXTRACT(YEAR FROM created_at) = $1
+        GROUP BY month
+        ORDER BY MIN(created_at);
+    `
+
+	rows, err := rp.db.Query(query, year)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+
+	var result []models.OrderItemReport
+	for rows.Next() {
+		var month string
+		var count int
+		if err := rows.Scan(&month, &count); err != nil {
+			return nil, err
+		}
+
+		result = append(result, models.OrderItemReport{
+			Period: strings.TrimSpace(month),
+			Count:  count,
+		})
+	}
+
+	return result, nil
 }

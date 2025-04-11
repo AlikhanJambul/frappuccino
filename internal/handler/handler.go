@@ -36,6 +36,7 @@ func NewHandler(reportService service.ReportService, inventoryService service.In
 	mux.HandleFunc("GET /reports/total-sales", reportHandler.TotalSales)
 	mux.HandleFunc("GET /reports/popular-items", reportHandler.TheMostPopularItem)
 	mux.HandleFunc("GET /reports/search", reportHandler.Search)
+	mux.HandleFunc("GET /orderedItemsByPeriod", reportHandler.orderedItemsByPeriod)
 
 	return mux
 }

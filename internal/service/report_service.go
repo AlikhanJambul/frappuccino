@@ -12,6 +12,7 @@ type ReportService interface {
 	TotalSum() (float64, error)
 	MostPopularItem() (string, error)
 	Search(q, filter, maxPrice, minPrice string) (models.SearchResult, error)
+	GetOrderedItemsByPeriod(period string, month string, year int) ([]models.OrderItemReport, error)
 }
 
 type reportService struct {
@@ -142,4 +143,22 @@ func (rh *reportService) Search(q, filter, maxPrice, minPrice string) (models.Se
 	}
 
 	return resultSearch, nil
+}
+
+func (rh *reportService) GetOrderedItemsByPeriod(period string, month string, year int) ([]models.OrderItemReport, error) {
+	if period == "day" {
+		result, err := rh.reportRepo.GetOrderedItemsByDay(month)
+		if err != nil {
+			return nil, err
+		}
+		return result, nil
+	} else if period == "month" {
+		result, err := rh.reportRepo.GetOrderedItemsByMonth(year)
+		if err != nil {
+			return nil, err
+		}
+		return result, nil
+	}
+
+	return nil, errorHandle.IncorrectValue
 }

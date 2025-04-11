@@ -5,6 +5,7 @@ import (
 	"frappuccino/internal/service"
 	"log/slog"
 	"net/http"
+	"strconv"
 )
 
 type ReportHandler struct {
@@ -56,6 +57,30 @@ func (rh *ReportHandler) Search(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
+	ResponseInJSON(w, 200, result)
+}
+
+func (rh *ReportHandler) orderedItemsByPeriod(w http.ResponseWriter, r *http.Request) {
+	period := r.URL.Query().Get("period")
+	month := r.URL.Query().Get("month")
+	yearStr := r.URL.Query().Get("year")
+
+	var year int
+	var err error
+	if yearStr != "" {
+		year, err = strconv.Atoi(yearStr)
+		if err != nil {
+			http.Error(w, "неверный формат параметра year", http.StatusBadRequest)
+			return
+		}
+	}
+
+	result, err := rh.service.GetOrderedItemsByPeriod(period, month, year)
+	if err != nil {
+		slog.Warn(err.Error())
+		JsonWriter(w, 500, "", err)
+		return
+	}
 	ResponseInJSON(w, 200, result)
 }
 
