@@ -13,6 +13,7 @@ type InventoryService interface {
 	GetItem(id string) (models.InventoryItem, error)
 	Update(item models.InventoryItem, id string) error
 	Delete(id string) error
+	GetLeftovers(sortBy string, page, pageSize int) (map[string]interface{}, error)
 }
 
 type inventoryService struct {
@@ -93,7 +94,6 @@ func (i *inventoryService) Update(item models.InventoryItem, id string) error {
 	}
 
 	ingredient, err := i.inventoryRepo.GetItem(newId)
-
 	if err != nil {
 		return err
 	}
@@ -126,4 +126,30 @@ func (i *inventoryService) Delete(id string) error {
 
 	err := i.inventoryRepo.Delete(newId)
 	return err
+}
+
+func (i *inventoryService) GetLeftovers(sortBy string, page, pageSize int) (map[string]interface{}, error) {
+	if page < 1 {
+		return nil, errorHandle.IncorrectPage
+	}
+	if pageSize < 1 {
+		return nil, errorHandle.IncorrectPageSize
+	}
+
+	items, totalCount, err := i.inventoryRepo.GetLeftovers(sortBy, page, pageSize)
+	if err != nil {
+		return nil, err
+	}
+
+	totalPages := (totalCount + pageSize - 1) / pageSize
+	hasNextPage := page < totalPages
+
+	response := map[string]interface{}{
+		"currentPage": page,
+		"hasNextPage": hasNextPage,
+		"pageSize":    pageSize,
+		"totalPages":  totalPages,
+		"data":        items,
+	}
+	return response, nil
 }

@@ -8,6 +8,7 @@ import (
 	"frappuccino/models"
 	"log/slog"
 	"net/http"
+	"strconv"
 )
 
 type InventoryHandler struct {
@@ -136,6 +137,33 @@ func (h *InventoryHandler) DeleteInventory(w http.ResponseWriter, r *http.Reques
 	}
 
 	JsonWriter(w, 200, "Item deleted successfully", nil)
+}
+
+func (h *InventoryHandler) GetLeftOvers(w http.ResponseWriter, r *http.Request) {
+	w.Header().Set("Content-Type", "application/json")
+
+	sortBy := r.URL.Query().Get("sortBy")
+	pageStr := r.URL.Query().Get("page")
+	pageSizeStr := r.URL.Query().Get("pageSize")
+
+	page, err := strconv.Atoi(pageStr)
+	if err != nil || page < 1 {
+		page = 1
+	}
+
+	pageSize, err := strconv.Atoi(pageSizeStr)
+	if err != nil || pageSize < 1 {
+		pageSize = 10
+	}
+
+	result, err := h.service.GetLeftovers(sortBy, page, pageSize)
+	if err != nil {
+		http.Error(w, err.Error(), http.StatusInternalServerError)
+		return
+	}
+
+	slog.Info("Successfully retrieved inventory leftovers")
+	ResponseInJSON(w, 200, result)
 }
 
 func TotalSalesAndPopularItemResponse(w http.ResponseWriter, statusCode int, sum float64, popularItem string) {

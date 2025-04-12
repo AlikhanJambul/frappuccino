@@ -12,6 +12,7 @@ import (
 )
 
 type ReportRepository interface {
+	MostPopularItem() (string, error)
 	SearchMenu(q string, minPrice, maxPrice int) (models.SearchResult, error)
 	SearchOrder(q string, minPrice, maxPrice int) (models.SearchResult, error)
 	GetOrderedItemsByDay(month string) (models.OrderItemReport, error)
@@ -26,6 +27,23 @@ func NewReportRepository(db *sql.DB) ReportRepository {
 	return &reportRepo{
 		db: db,
 	}
+}
+
+func (rp *reportRepo) MostPopularItem() (string, error) {
+	var theMostPopularItem string
+
+	err := rp.db.QueryRow(`
+		SELECT mi.name AS dish_name
+		FROM order_items oi
+		JOIN menu_items mi ON oi.product_id = mi.product_id
+		GROUP BY mi.name
+		ORDER BY order_count DESC
+		LIMIT 1;`).Scan(&theMostPopularItem)
+	if err != nil {
+		return "", err
+	}
+
+	return theMostPopularItem, nil
 }
 
 func (rp *reportRepo) SearchMenu(q string, minPrice, maxPrice int) (models.SearchResult, error) {

@@ -32,41 +32,34 @@ func NewReportService(reportRepo dal.ReportRepository, orderRepo dal.OrderReposi
 }
 
 func (rh *reportService) TotalSum() (float64, error) {
-	// var sum float64
-	// orders, err := rh.orderRepo.GetAll()
-	// if err != nil {
-	// 	return 0, err
-	// }
-	// for _, orderItem := range orders {
-	// 	for _, item := range orderItem.Items {
-	// 		priceItem, err := rh.menuRepo.SumOfOrder(item.ProductID)
-	// 		if err != nil {
-	// 			return 0, err
-	// 		}
-	// 		sum += priceItem * float64(item.Quantity)
-	// 	}
-	// }
-	return 0, nil
+	orders, err := rh.orderRepo.GetAll()
+	if err != nil {
+		return 0, err
+	}
+
+	products := make(map[int]int)
+
+	for _, order := range orders {
+		for _, item := range order.Items {
+			products[item.ProductID] = item.Quantity
+		}
+	}
+
+	sum, err := rh.menuRepo.SumOfOrder(products)
+	if err != nil {
+		return 0, err
+	}
+
+	return sum, nil
 }
 
 func (rh *reportService) MostPopularItem() (string, error) {
-	// popularItem := GetPopularItem{
-	// 	name:     "",
-	// 	quantity: 0,
-	// }
-	// orders, err := rh.orderRepo.GetAll()
-	// if err != nil {
-	// 	return "", err
-	// }
-	// for _, order := range orders {
-	// 	for _, item := range order.Items {
-	// 		if item.Quantity > popularItem.quantity {
-	// 			popularItem.name = item.ProductID
-	// 			popularItem.quantity = item.Quantity
-	// 		}
-	// 	}
-	// }
-	return "", nil
+	theMostPopularItem, err := rh.reportRepo.MostPopularItem()
+	if err != nil {
+		return "", err
+	}
+
+	return theMostPopularItem, nil
 }
 
 func (rh *reportService) Search(q, filter, maxPrice, minPrice string) (models.SearchResult, error) {

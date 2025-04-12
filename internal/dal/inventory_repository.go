@@ -3,6 +3,7 @@ package dal
 import (
 	"database/sql"
 	"errors"
+	"fmt"
 	"frappuccino/internal/errorHandle"
 	"frappuccino/models"
 )
@@ -17,6 +18,7 @@ type InventoryRepository interface {
 	ConsumptionOfIngredients(id int, quantity float64, plus bool, inventoryItems []models.InventoryItem) error
 	IdExists(id int) bool
 	UpdateInventory(items []models.InventoryItem) error
+	GetLeftovers(sortBy string, page, pageSize int) ([]models.InventoryItem, int, error)
 }
 
 type inventoryRepo struct {
@@ -224,4 +226,46 @@ func (i *inventoryRepo) UpdateInventory(items []models.InventoryItem) error {
 		}
 	}
 	return nil
+}
+
+func (i *inventoryRepo) GetLeftovers(sortBy string, page, pageSize int) ([]models.InventoryItem, int, error) {
+	validSortColumns := map[string]string{
+		"quantity": "quantity",
+	}
+	sortColumn, ok := validSortColumns[sortBy]
+	if !ok {
+		sortColumn = "quantity" // Default sorting by quantity
+	}
+
+	offset := (page - 1) * pageSize
+
+	query := fmt.Sprintf(`
+	 SELECT ingredient_id, name, quantity, unit FROM inventory 
+	 ORDER BY %s DESC 
+	 LIMIT $1 OFFSET $2
+	`, sortColumn)
+
+	rows, err := i.db.Query(query, pageSize, offset)
+	if err != nil {
+		return nil, 0, err
+	}
+	defer rows.Close()
+
+	var items []models.InventoryItem
+	for rows.Next() {
+		var item models.InventoryItem
+		err := rows.Scan(&item.Id, &item.Name, &item.Quantity, &item.Unit)
+		if err != nil {
+			return nil, 0, err
+		}
+		items = append(items, item)
+	}
+
+	var totalCount int
+	err = i.db.QueryRow("SELECT COUNT(*) FROM inventory").Scan(&totalCount)
+	if err != nil {
+		return nil, 0, err
+	}
+
+	return items, totalCount, nil
 }

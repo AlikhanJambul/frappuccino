@@ -24,6 +24,7 @@ func NewHandler(reportService service.ReportService, inventoryService service.In
 	mux.HandleFunc("GET /inventory/{id}", inventoryHandler.GetItemInventory)
 	mux.HandleFunc("PUT /inventory/{id}", inventoryHandler.UpdateInventory)
 	mux.HandleFunc("DELETE /inventory/{id}", inventoryHandler.DeleteInventory)
+	mux.HandleFunc("GET /inventory/getLeftOvers", inventoryHandler.GetLeftOvers)
 
 	mux.HandleFunc("POST /orders", orderHandler.CreateOrder)
 	mux.HandleFunc("GET /orders", orderHandler.GetAllOrders)

@@ -72,10 +72,10 @@ func (o *orderService) Create(order models.Order) error {
 		}
 	}
 
-	orderProducts := []int{}
+	orderProducts := make(map[int]int)
 
 	for _, item := range order.Items {
-		orderProducts = append(orderProducts, item.ProductID)
+		orderProducts[item.ProductID] = item.Quantity
 	}
 
 	totalSum, err := o.menuRepo.SumOfOrder(orderProducts)
@@ -190,10 +190,10 @@ func (o *orderService) Update(order models.Order, id string) error {
 		}
 	}
 
-	orderProducts := []int{}
+	orderProducts := make(map[int]int)
 
 	for _, item := range order.Items {
-		orderProducts = append(orderProducts, item.ProductID)
+		orderProducts[item.ProductID] = item.Quantity
 	}
 
 	totalSum, err := o.menuRepo.SumOfOrder(orderProducts)

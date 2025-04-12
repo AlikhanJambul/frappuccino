@@ -28,10 +28,12 @@ var (
 	IncorrectMonth     = errors.New("month is required when period is 'day'")
 	IncorrectValue     = errors.New("Incorrect value for period")
 	IncorrectYear      = errors.New("year is required when period is 'month'")
+	IncorrectPage      = errors.New("page must be 1 or greater")
+	IncorrectPageSize  = errors.New("pageSize must be 1 or greater")
 )
 
 func CheckErrors(e error) int {
-	if e == IncorrectYear || e == IncorrectMonth || e == DeleteOrder || e == IdOrder || e == ItemNameExists || e == ItemIdExists || e == ErrorFormatJson || e == ChangeID || e == PriceLessZero || e == QuantityLessZero || e == EmptyQ || e == IncorrectFilter || e == IncorrectPrice {
+	if e == IncorrectPageSize || e == IncorrectPage || e == IncorrectYear || e == IncorrectMonth || e == DeleteOrder || e == IdOrder || e == ItemNameExists || e == ItemIdExists || e == ErrorFormatJson || e == ChangeID || e == PriceLessZero || e == QuantityLessZero || e == EmptyQ || e == IncorrectFilter || e == IncorrectPrice {
 		return 400
 	}
 	if e == ServerError || e == DbError {

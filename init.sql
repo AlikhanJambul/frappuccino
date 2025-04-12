@@ -13,60 +13,60 @@ CREATE TABLE orders (
 );
 
 CREATE TABLE menu_items (
-                            product_id SERIAL PRIMARY KEY,
-                            name VARCHAR(255) NOT NULL,
-                            description TEXT,
-                            price DECIMAL(10, 2) NOT NULL,
-                            created_at TIMESTAMPTZ DEFAULT CURRENT_TIMESTAMP,
-                            updated_at TIMESTAMPTZ DEFAULT CURRENT_TIMESTAMP
+                        product_id SERIAL PRIMARY KEY,
+                        name VARCHAR(255) NOT NULL,
+                        description TEXT,
+                        price DECIMAL(10, 2) NOT NULL,
+                        created_at TIMESTAMPTZ DEFAULT CURRENT_TIMESTAMP,
+                        updated_at TIMESTAMPTZ DEFAULT CURRENT_TIMESTAMP
 );
 
 CREATE TABLE inventory (
-                           ingredient_id SERIAL PRIMARY KEY,
-                           name VARCHAR(255) NOT NULL,
-                           quantity INTEGER NOT NULL,
-                           unit inventory_unit,
-                           created_at TIMESTAMPTZ DEFAULT CURRENT_TIMESTAMP,
-                           updated_at TIMESTAMPTZ DEFAULT CURRENT_TIMESTAMP
+                        ingredient_id SERIAL PRIMARY KEY,
+                        name VARCHAR(255) NOT NULL,
+                        quantity INTEGER NOT NULL,
+                        unit inventory_unit,
+                        created_at TIMESTAMPTZ DEFAULT CURRENT_TIMESTAMP,
+                        updated_at TIMESTAMPTZ DEFAULT CURRENT_TIMESTAMP
 );
 
 CREATE TABLE order_items (
-                            id SERIAL PRIMARY KEY,
-                            order_id INTEGER REFERENCES orders(order_id) ON DELETE CASCADE,
-                            product_id INTEGER REFERENCES menu_items(product_id) ON DELETE CASCADE,
-                            quantity INTEGER NOT NULL,
-                            custom_option JSONB,
-                            warnings TEXT[]
+                        id SERIAL PRIMARY KEY,
+                        order_id INTEGER REFERENCES orders(order_id) ON DELETE CASCADE,
+                        product_id INTEGER REFERENCES menu_items(product_id) ON DELETE CASCADE,
+                        quantity INTEGER NOT NULL,
+                        custom_option JSONB,
+                        warnings TEXT[]
 );
 
 CREATE TABLE menu_item_ingredients (
-                                       menu_item_id INTEGER REFERENCES menu_items(product_id) ON DELETE CASCADE,
-                                       ingredient_id INTEGER REFERENCES inventory(ingredient_id) ON DELETE CASCADE,
-                                       quantity INTEGER NOT NULL,
-                                       PRIMARY KEY (menu_item_id, ingredient_id)
+                        menu_item_id INTEGER REFERENCES menu_items(product_id) ON DELETE CASCADE,
+                        ingredient_id INTEGER REFERENCES inventory(ingredient_id) ON DELETE CASCADE,
+                        quantity INTEGER NOT NULL,
+                        PRIMARY KEY (menu_item_id, ingredient_id)
 );
 
 CREATE TABLE order_status_history (
-                                      id SERIAL PRIMARY KEY,
-                                      order_id INTEGER REFERENCES orders(order_id) ON DELETE CASCADE,
-                                      status order_status,
-                                      changed_at TIMESTAMPTZ DEFAULT CURRENT_TIMESTAMP
+                        id SERIAL PRIMARY KEY,
+                        order_id INTEGER REFERENCES orders(order_id) ON DELETE CASCADE,
+                        status order_status,
+                        changed_at TIMESTAMPTZ DEFAULT CURRENT_TIMESTAMP
 );
 
 CREATE TABLE price_history (
-                               id SERIAL PRIMARY KEY,
-                               menu_item_id INTEGER REFERENCES menu_items(product_id) ON DELETE CASCADE,
-                               old_price DECIMAL(10, 2) NOT NULL,
-                               new_price DECIMAL(10, 2) NOT NULL,
-                               changed_at TIMESTAMPTZ DEFAULT CURRENT_TIMESTAMP
+                        id SERIAL PRIMARY KEY,
+                        menu_item_id INTEGER REFERENCES menu_items(product_id) ON DELETE CASCADE,
+                        old_price DECIMAL(10, 2) NOT NULL,
+                        new_price DECIMAL(10, 2) NOT NULL,
+                        changed_at TIMESTAMPTZ DEFAULT CURRENT_TIMESTAMP
 );
 
 CREATE TABLE inventory_transactions (
-                                        id SERIAL PRIMARY KEY,
-                                        inventory_id INTEGER REFERENCES inventory(ingredient_id) ON DELETE CASCADE,
-                                        quantity_change INTEGER NOT NULL,
-                                        transaction_type transaction_type NOT NULL,  -- Используем ENUM вместо VARCHAR
-                                        transaction_date TIMESTAMPTZ DEFAULT CURRENT_TIMESTAMP
+                        id SERIAL PRIMARY KEY,
+                        inventory_id INTEGER REFERENCES inventory(ingredient_id) ON DELETE CASCADE,
+                        quantity_change INTEGER NOT NULL,
+                        transaction_type transaction_type NOT NULL,
+                        transaction_date TIMESTAMPTZ DEFAULT CURRENT_TIMESTAMP
 );
 
 
