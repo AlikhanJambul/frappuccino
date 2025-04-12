@@ -15,7 +15,7 @@ type InventoryRepository interface {
 	Update(item models.InventoryItem, id int, changeQuantity float64, transactionType string) error
 	Delete(id int) error
 	Calculation(id int, quantity float64, inventoryItems []models.InventoryItem) bool
-	ConsumptionOfIngredients(id int, quantity float64, plus bool, inventoryItems []models.InventoryItem) error
+	ConsumptionOfIngredients(id int, quantity float64, plus bool, inventoryItems []models.InventoryItem) (models.InventoryUpdate, error)
 	IdExists(id int) bool
 	UpdateInventory(items []models.InventoryItem) error
 	GetLeftovers(sortBy string, page, pageSize int) ([]models.InventoryItem, int, error)
@@ -179,10 +179,17 @@ func (i *inventoryRepo) Calculation(id int, quantity float64, inventoryItems []m
 	return true
 }
 
-func (i *inventoryRepo) ConsumptionOfIngredients(id int, quantity float64, plus bool, inventoryItems []models.InventoryItem) error {
+func (i *inventoryRepo) ConsumptionOfIngredients(id int, quantity float64, plus bool, inventoryItems []models.InventoryItem) (models.InventoryUpdate, error) {
+	updates := models.InventoryUpdate{}
+
 	if plus == false {
 		for item := range inventoryItems {
 			if inventoryItems[item].Id == id {
+				updates.IngredientID = inventoryItems[item].Id
+				updates.Name = inventoryItems[item].Name
+				updates.QuantityUsed = quantity
+				updates.Remaining = inventoryItems[item].Quantity - quantity
+
 				inventoryItems[item].Quantity = inventoryItems[item].Quantity - quantity
 			}
 		}
@@ -196,7 +203,11 @@ func (i *inventoryRepo) ConsumptionOfIngredients(id int, quantity float64, plus 
 
 	err := i.UpdateInventory(inventoryItems)
 
-	return err
+	if err != nil {
+		return models.InventoryUpdate{}, err
+	}
+
+	return updates, nil
 }
 
 func (i *inventoryRepo) IdExists(id int) bool {

@@ -16,7 +16,7 @@ var (
 )
 
 type OrderRepository interface {
-	Create(order models.Order) error
+	Create(order models.Order) (int, error)
 	GetAll() ([]models.Order, error)
 	GetItem(id int) (models.Order, error)
 	Update(order models.Order, id int) error
@@ -49,10 +49,10 @@ func NewOrderRepository(db *sql.DB) OrderRepository {
 	return &OrderRepo{db: db, orderMap: order}
 }
 
-func (o *OrderRepo) Create(order models.Order) error {
+func (o *OrderRepo) Create(order models.Order) (int, error) {
 	tx, err := o.db.Begin()
 	if err != nil {
-		return err
+		return 0, err
 	}
 
 	var orderID int
@@ -61,7 +61,7 @@ func (o *OrderRepo) Create(order models.Order) error {
 		VALUES ($1, $2) RETURNING order_id`, order.CustomerName, order.TotalAmount).Scan(&orderID)
 	if err != nil {
 		tx.Rollback()
-		return err
+		return 0, err
 	}
 
 	for _, item := range order.Items {
@@ -70,7 +70,7 @@ func (o *OrderRepo) Create(order models.Order) error {
 			VALUES ($1, $2, $3)`, orderID, item.ProductID, item.Quantity)
 		if err != nil {
 			tx.Rollback()
-			return err
+			return 0, err
 		}
 	}
 
@@ -79,16 +79,16 @@ func (o *OrderRepo) Create(order models.Order) error {
 		VALUES ($1, 'pending')`, orderID)
 	if err != nil {
 		tx.Rollback()
-		return err
+		return 0, err
 	}
 
 	err = tx.Commit()
 	if err != nil {
 		tx.Rollback()
-		return err
+		return 0, err
 	}
 
-	return nil
+	return orderID, nil
 }
 
 func (o *OrderRepo) GetAll() ([]models.Order, error) {

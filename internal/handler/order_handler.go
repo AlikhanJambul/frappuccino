@@ -32,7 +32,7 @@ func (o *OrderHandler) CreateOrder(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	err = o.service.Create(order)
+	_, _, _, err = o.service.Create(order)
 	if err != nil {
 		slog.Warn(err.Error())
 		JsonWriter(w, 500, "", err)
@@ -136,6 +136,28 @@ func (o *OrderHandler) NumberOfOrderedItems(w http.ResponseWriter, r *http.Reque
 	endDateStr := r.URL.Query().Get("endDate")
 
 	result, err := o.service.NumberOfOrderedItems(startDateStr, endDateStr)
+	if err != nil {
+		slog.Warn(err.Error())
+		JsonWriter(w, 500, "", err)
+		return
+	}
+
+	ResponseInJSON(w, 200, result)
+}
+
+func (o *OrderHandler) BatchProcess(w http.ResponseWriter, r *http.Request) {
+	w.Header().Set("Content-Type", "application/json")
+
+	var order models.BulkOrderRequest
+
+	err := json.NewDecoder(r.Body).Decode(&order)
+	if err != nil {
+		slog.Warn(err.Error())
+		JsonWriter(w, 500, "", err)
+		return
+	}
+
+	result, err := o.service.BatchProcess(order)
 	if err != nil {
 		slog.Warn(err.Error())
 		JsonWriter(w, 500, "", err)

@@ -15,7 +15,7 @@ type MenuRepository interface {
 	Update(item models.MenuItem, id int, oldPrice float64) error
 	Delete(id int) error
 	ExistsByID(id int) bool
-	MenuCalcuation(id int, quantity float64, menuItems []models.MenuItem) error
+	MenuCalcuation(id int, quantity float64, menuItems []models.MenuItem) ([]models.InventoryUpdate, error)
 	MenuConsumptionOfIngredients(id int, quantity float64, plus bool, menuItems []models.MenuItem) error
 	SumOfOrder(products_id map[int]int) (float64, error)
 	// TotalSumOfOrders(orders models.Order, menu models.MenuItem) (float64, error)
@@ -252,22 +252,41 @@ func (m *MenuRepo) ExistsByID(id int) bool {
 	return exists
 }
 
-func (m *MenuRepo) MenuCalcuation(id int, quantity float64, menuItems []models.MenuItem) error {
+func (m *MenuRepo) MenuCalcuation(id int, quantity float64, menuItems []models.MenuItem) ([]models.InventoryUpdate, error) {
 	inventoryItems, err := m.inventoryRepos.GetAll()
 	if err != nil {
-		return errorHandle.DbError
+		return nil, errorHandle.DbError
 	}
+
+	allUpdates := []models.InventoryUpdate{}
 
 	for _, itemMenu := range menuItems {
 		if itemMenu.Id == id {
 			for _, itemIng := range itemMenu.Ingredients {
 				if yes := m.inventoryRepos.Calculation(itemIng.IngredientID, itemIng.Quantity*quantity, inventoryItems); !yes {
-					return errorHandle.Ingred
+					return nil, errorHandle.Ingred
 				}
 			}
 		}
 	}
-	return nil
+
+	inventoryItems, err = m.inventoryRepos.GetAll()
+	if err != nil {
+		return nil, errorHandle.DbError
+	}
+
+	for _, itemMenu := range menuItems {
+		if itemMenu.Id == id {
+			for _, itemIng := range itemMenu.Ingredients {
+				if update, err := m.inventoryRepos.ConsumptionOfIngredients(itemIng.IngredientID, itemIng.Quantity*quantity, false, inventoryItems); err != nil {
+					return nil, err
+				} else {
+					allUpdates = append(allUpdates, update)
+				}
+			}
+		}
+	}
+	return allUpdates, nil
 }
 
 func (m *MenuRepo) MenuConsumptionOfIngredients(id int, quantity float64, plus bool, menuItems []models.MenuItem) error {
@@ -279,8 +298,8 @@ func (m *MenuRepo) MenuConsumptionOfIngredients(id int, quantity float64, plus b
 	for _, itemMenu := range menuItems {
 		if itemMenu.Id == id {
 			for _, itemIng := range itemMenu.Ingredients {
-				if err := m.inventoryRepos.ConsumptionOfIngredients(itemIng.IngredientID, itemIng.Quantity*quantity, plus, inventoryItems); err != nil {
-					return errorHandle.ServerError
+				if _, err := m.inventoryRepos.ConsumptionOfIngredients(itemIng.IngredientID, itemIng.Quantity*quantity, plus, inventoryItems); err != nil {
+					return err
 				}
 			}
 		}

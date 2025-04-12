@@ -1,6 +1,7 @@
 package service
 
 import (
+	"fmt"
 	"frappuccino/internal/dal"
 	"frappuccino/internal/errorHandle"
 	"frappuccino/models"
@@ -9,13 +10,14 @@ import (
 )
 
 type OrderService interface {
-	Create(order models.Order) error
+	Create(order models.Order) (int, [][]models.InventoryUpdate, float64, error)
 	GetAll() ([]models.Order, error)
 	GetItem(id string) (models.Order, error)
 	Update(item models.Order, id string) error
 	Delete(id string) error
 	UpdateStatus(id string) error
 	NumberOfOrderedItems(startDateStr, endDateStr string) (map[string]int, error)
+	BatchProcess(orders models.BulkOrderRequest) (models.BulkOrderResponse, error)
 }
 
 type orderService struct {
@@ -37,39 +39,35 @@ func NewOrderService(orderRepo dal.OrderRepository, menuRepo dal.MenuRepository,
 	}
 }
 
-func (o *orderService) Create(order models.Order) error {
+func (o *orderService) Create(order models.Order) (int, [][]models.InventoryUpdate, float64, error) {
 	if order.CustomerName == "" || len(order.Items) == 0 {
-		return errorHandle.ErrorFormatJson
+		return 0, nil, 0, errorHandle.ErrorFormatJson
 	}
 	for _, item := range order.Items {
 		if item.Quantity <= 0 {
-			return errorHandle.QuantityLessZero
+			return 0, nil, 0, errorHandle.QuantityLessZero
 		}
 		if item.ProductID <= 0 {
-			return errorHandle.ErrorFormatJson
+			return 0, nil, 0, errorHandle.ErrorFormatJson
 		}
 	}
 
 	for _, items := range order.Items {
 		if exists := o.menuRepo.ExistsByID(items.ProductID); !exists {
-			return errorHandle.NotFoundID
+			return 0, nil, 0, errorHandle.NotFoundID
 		}
 	}
 
 	menuItems, err := o.menuRepo.GetAll()
 
-	for _, item := range order.Items {
-		err := o.menuRepo.MenuCalcuation(item.ProductID, float64(item.Quantity), menuItems)
-		if err != nil {
-			return err
-		}
-	}
+	allUpdates := make([][]models.InventoryUpdate, 0)
 
 	for _, item := range order.Items {
-		err := o.menuRepo.MenuConsumptionOfIngredients(item.ProductID, float64(item.Quantity), false, menuItems)
+		updates, err := o.menuRepo.MenuCalcuation(item.ProductID, float64(item.Quantity), menuItems)
 		if err != nil {
-			return err
+			return 0, nil, 0, err
 		}
+		allUpdates = append(allUpdates, updates)
 	}
 
 	orderProducts := make(map[int]int)
@@ -80,13 +78,13 @@ func (o *orderService) Create(order models.Order) error {
 
 	totalSum, err := o.menuRepo.SumOfOrder(orderProducts)
 	if err != nil {
-		return err
+		return 0, nil, 0, err
 	}
 
 	order.TotalAmount = totalSum
 
-	err = o.orderRepo.Create(order)
-	return err
+	id, err := o.orderRepo.Create(order)
+	return id, allUpdates, order.TotalAmount, err
 }
 
 func (o *orderService) GetAll() ([]models.Order, error) {
@@ -177,14 +175,7 @@ func (o *orderService) Update(order models.Order, id string) error {
 			return errorHandle.NotFoundID
 		}
 
-		err := o.menuRepo.MenuCalcuation(item.ProductID, float64(item.Quantity), menuItems)
-		if err != nil {
-			return err
-		}
-	}
-
-	for _, item := range order.Items {
-		err := o.menuRepo.MenuConsumptionOfIngredients(item.ProductID, float64(item.Quantity), false, menuItems)
+		_, err := o.menuRepo.MenuCalcuation(item.ProductID, float64(item.Quantity), menuItems)
 		if err != nil {
 			return err
 		}
@@ -281,4 +272,43 @@ func (o *orderService) NumberOfOrderedItems(startDateStr, endDateStr string) (ma
 	}
 
 	return orderItems, nil
+}
+
+func (o *orderService) BatchProcess(orders models.BulkOrderRequest) (models.BulkOrderResponse, error) {
+	result := models.BulkOrderResponse{
+		ProcessedOrders: make([]models.ProcessedOrder, len(orders.Orders)),
+	}
+	count := 0
+
+	fmt.Println()
+
+	for _, order := range orders.Orders {
+		id, updates, totalSum, err := o.Create(order)
+		if err == errorHandle.Ingred {
+			result.ProcessedOrders[count].ID = id
+			result.ProcessedOrders[count].CustomerName = order.CustomerName
+			result.ProcessedOrders[count].Status = "rejected"
+			result.ProcessedOrders[count].Reason = "insufficient_inventory"
+			result.Summary.Rejected++
+			count++
+			continue
+		} else if err != nil {
+			return models.BulkOrderResponse{}, err
+		}
+
+		result.Summary.Accepted++
+		result.Summary.TotalOrders++
+		result.Summary.TotalRevenue += totalSum
+		result.ProcessedOrders[count].ID = id
+		result.ProcessedOrders[count].CustomerName = order.CustomerName
+		result.ProcessedOrders[count].Status = "accepted"
+		result.ProcessedOrders[count].TotalAmount = totalSum
+
+		for _, update := range updates {
+			result.Summary.InventoryUpdates = append(result.Summary.InventoryUpdates, update...)
+		}
+
+		count++
+	}
+	return result, nil
 }

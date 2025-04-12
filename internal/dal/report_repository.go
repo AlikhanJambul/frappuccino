@@ -37,8 +37,10 @@ func (rp *reportRepo) MostPopularItem() (string, error) {
 		FROM order_items oi
 		JOIN menu_items mi ON oi.product_id = mi.product_id
 		GROUP BY mi.name
-		ORDER BY order_count DESC
-		LIMIT 1;`).Scan(&theMostPopularItem)
+		ORDER BY COUNT(*) DESC
+		LIMIT 1;
+	`).Scan(&theMostPopularItem)
+
 	if err != nil {
 		return "", err
 	}

@@ -2,6 +2,15 @@ CREATE TYPE order_status AS ENUM ('pending', 'processing', 'closed', 'cancelled'
 CREATE TYPE inventory_unit AS ENUM ('kg', 'g', 'liter', 'ml', 'unit');
 CREATE TYPE transaction_type AS ENUM ('initial_stock', 'purchase', 'waste', 'adjustment');
 
+DROP TABLE IF EXISTS orders;
+DROP TABLE IF EXISTS menu_items;
+DROP TABLE IF EXISTS inventory;
+DROP TABLE IF EXISTS orders_items;
+DROP TABLE IF EXISTS menu_item_ingredients;
+DROP TABLE IF EXISTS order_status_history;
+DROP TABLE IF EXISTS price_history;
+DROP TABLE IF EXISTS inventory_transactions;
+
 
 CREATE TABLE orders (
                         order_id SERIAL PRIMARY KEY,
