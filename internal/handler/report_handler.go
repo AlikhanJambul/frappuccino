@@ -1,11 +1,12 @@
 package handler
 
 import (
-	. "frappuccino/internal/handler/utils"
-	"frappuccino/internal/service"
 	"log/slog"
 	"net/http"
 	"strconv"
+
+	. "frappuccino/internal/handler/utils"
+	"frappuccino/internal/service"
 )
 
 type ReportHandler struct {

@@ -4,6 +4,7 @@ import (
 	"database/sql"
 	"errors"
 	"fmt"
+
 	"frappuccino/internal/errorHandle"
 	"frappuccino/models"
 )
@@ -46,7 +47,6 @@ func (i *inventoryRepo) Create(item models.InventoryItem) error {
     INSERT INTO inventory (name, quantity, unit) 
     VALUES ($1, $2, $3) RETURNING ingredient_id
 `, item.Name, item.Quantity, item.Unit).Scan(&ingredientID)
-
 	if err != nil {
 		tx.Rollback()
 		return err
@@ -56,7 +56,6 @@ func (i *inventoryRepo) Create(item models.InventoryItem) error {
     INSERT INTO inventory_transactions (inventory_id, quantity_change, transaction_type) 
     VALUES ($1, $2, 'initial_stock')
 `, ingredientID, item.Quantity)
-
 	if err != nil {
 		tx.Rollback()
 		return err
@@ -126,20 +125,17 @@ func (i *inventoryRepo) Update(item models.InventoryItem, id int, changeQuantity
 		item.Quantity,
 		id,
 	)
-
 	if err != nil {
 		return err
 	}
 
 	_, err = tx.Exec("INSERT INTO inventory_transactions (inventory_id, quantity_change, transaction_type) VALUES ($1, $2, $3)", id, changeQuantity, transactionType)
-
 	if err != nil {
 		tx.Rollback()
 		return err
 	}
 
 	err = tx.Commit()
-
 	if err != nil {
 		return err
 	}
@@ -202,7 +198,6 @@ func (i *inventoryRepo) ConsumptionOfIngredients(id int, quantity float64, plus 
 	}
 
 	err := i.UpdateInventory(inventoryItems)
-
 	if err != nil {
 		return models.InventoryUpdate{}, err
 	}

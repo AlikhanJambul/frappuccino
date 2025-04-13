@@ -3,10 +3,11 @@ package dal
 import (
 	"database/sql"
 	"fmt"
-	"frappuccino/internal/errorHandle"
-	"frappuccino/models"
 	"strings"
 	"time"
+
+	"frappuccino/internal/errorHandle"
+	"frappuccino/models"
 
 	"github.com/lib/pq"
 )
@@ -40,7 +41,6 @@ func (rp *reportRepo) MostPopularItem() (string, error) {
 		ORDER BY COUNT(*) DESC
 		LIMIT 1;
 	`).Scan(&theMostPopularItem)
-
 	if err != nil {
 		return "", err
 	}

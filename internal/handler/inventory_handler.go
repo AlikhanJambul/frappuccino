@@ -3,12 +3,13 @@ package handler
 import (
 	"encoding/json"
 	"fmt"
-	. "frappuccino/internal/handler/utils"
-	"frappuccino/internal/service"
-	"frappuccino/models"
 	"log/slog"
 	"net/http"
 	"strconv"
+
+	. "frappuccino/internal/handler/utils"
+	"frappuccino/internal/service"
+	"frappuccino/models"
 )
 
 type InventoryHandler struct {

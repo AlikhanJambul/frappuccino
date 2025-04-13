@@ -1,10 +1,11 @@
 package service
 
 import (
+	"strconv"
+
 	"frappuccino/internal/dal"
 	"frappuccino/internal/errorHandle"
 	"frappuccino/models"
-	"strconv"
 )
 
 type MenuService interface {
@@ -63,7 +64,6 @@ func (m *menuService) Create(item models.MenuItem) error {
 	}
 
 	err = m.menuRepo.Create(item)
-
 	if err != nil {
 		return err
 	}
@@ -73,7 +73,6 @@ func (m *menuService) Create(item models.MenuItem) error {
 
 func (m *menuService) GetAll() ([]models.MenuItem, error) {
 	result, err := m.menuRepo.GetAll()
-
 	if err != nil {
 		return nil, err
 	}
@@ -82,7 +81,6 @@ func (m *menuService) GetAll() ([]models.MenuItem, error) {
 
 func (m *menuService) GetItem(id string) (models.MenuItem, error) {
 	newId, err := strconv.Atoi(id)
-
 	if err != nil {
 		return models.MenuItem{}, err
 	}
@@ -103,7 +101,6 @@ func (m *menuService) Update(item models.MenuItem, id string) error {
 	}
 
 	newId, err := strconv.Atoi(id)
-
 	if err != nil {
 		return err
 	}
@@ -115,7 +112,6 @@ func (m *menuService) Update(item models.MenuItem, id string) error {
 	}
 
 	oldItem, err := m.menuRepo.GetItem(newId)
-
 	if err != nil {
 		return err
 	}
@@ -137,7 +133,6 @@ func (m *menuService) Delete(id string) error {
 	}
 
 	newId, err = strconv.Atoi(id)
-
 	if err != nil {
 		return err
 	}

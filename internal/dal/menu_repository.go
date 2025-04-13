@@ -3,9 +3,10 @@ package dal
 import (
 	"database/sql"
 	"errors"
+	"log/slog"
+
 	"frappuccino/internal/errorHandle"
 	"frappuccino/models"
-	"log/slog"
 )
 
 type MenuRepository interface {
@@ -46,7 +47,6 @@ func (m *MenuRepo) Create(item models.MenuItem) error {
         VALUES ($1, $2, $3) 
         RETURNING product_id
     `, item.Name, item.Description, item.Price).Scan(&menuItemID)
-
 	if err != nil {
 		tx.Rollback()
 		return err
@@ -186,7 +186,6 @@ func (m *MenuRepo) Update(item models.MenuItem, id int, oldPrice float64) error 
 		item.Price,
 		id,
 	)
-
 	if err != nil {
 		tx.Rollback()
 		return err
@@ -197,14 +196,12 @@ func (m *MenuRepo) Update(item models.MenuItem, id int, oldPrice float64) error 
 		oldPrice,
 		item.Price,
 	)
-
 	if err != nil {
 		tx.Rollback()
 		return err
 	}
 
 	err = tx.Commit()
-
 	if err != nil {
 		return err
 	}
@@ -219,21 +216,18 @@ func (m *MenuRepo) Delete(id int) error {
 	}
 
 	_, err = tx.Exec("DELETE FROM menu_items WHERE product_id = $1", id)
-
 	if err != nil {
 		tx.Rollback()
 		return err
 	}
 
 	_, err = tx.Exec("DELETE FROM menu_item_ingredients WHERE menu_item_id = $1", id)
-
 	if err != nil {
 		tx.Rollback()
 		return err
 	}
 
 	err = tx.Commit()
-
 	if err != nil {
 		return err
 	}

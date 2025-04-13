@@ -2,11 +2,12 @@ package handler
 
 import (
 	"encoding/json"
+	"log/slog"
+	"net/http"
+
 	. "frappuccino/internal/handler/utils"
 	"frappuccino/internal/service"
 	"frappuccino/models"
-	"log/slog"
-	"net/http"
 )
 
 type MenuHandler struct {
@@ -26,7 +27,6 @@ func (h *MenuHandler) CreateNewMenu(w http.ResponseWriter, r *http.Request) {
 	slog.Info("Request CreateNewMenu")
 
 	err := json.NewDecoder(r.Body).Decode(&menu)
-
 	if err != nil {
 		slog.Warn(err.Error())
 

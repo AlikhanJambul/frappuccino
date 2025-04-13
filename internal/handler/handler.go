@@ -1,8 +1,9 @@
 package handler
 
 import (
-	"frappuccino/internal/service"
 	"net/http"
+
+	"frappuccino/internal/service"
 )
 
 func NewHandler(reportService service.ReportService, inventoryService service.InventoryService, menuService service.MenuService, orderService service.OrderService) *http.ServeMux {

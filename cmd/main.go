@@ -2,12 +2,13 @@ package main
 
 import (
 	"fmt"
+	"log/slog"
+	"net/http"
+
 	"frappuccino/internal/dal"
 	"frappuccino/internal/db"
 	"frappuccino/internal/handler"
 	"frappuccino/internal/service"
-	"log/slog"
-	"net/http"
 )
 
 func main() {

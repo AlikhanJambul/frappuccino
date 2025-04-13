@@ -3,9 +3,10 @@ package dal
 import (
 	"database/sql"
 	"fmt"
+	"time"
+
 	"frappuccino/internal/errorHandle"
 	"frappuccino/models"
-	"time"
 )
 
 var (
@@ -205,7 +206,6 @@ func (o *OrderRepo) Update(order models.Order, id int) error {
 		DELETE FROM order_items 
 		WHERE order_id = $1
 `, id)
-
 	if err != nil {
 		tx.Rollback()
 		return err
@@ -215,7 +215,6 @@ func (o *OrderRepo) Update(order models.Order, id int) error {
 		UPDATE orders
 		SET updated_at = CURRENT_TIMESTAMP, total_amount = $1
 `, order.TotalAmount)
-
 	if err != nil {
 		tx.Rollback()
 		return err
@@ -232,7 +231,6 @@ func (o *OrderRepo) Update(order models.Order, id int) error {
 	}
 
 	err = tx.Commit()
-
 	if err != nil {
 		return err
 	}
@@ -250,7 +248,6 @@ func (o *OrderRepo) Delete(id int) error {
 		DELETE FROM orders
 		WHERE order_id = $1
 `, id)
-
 	if err != nil {
 		tx.Rollback()
 		return err
@@ -260,14 +257,12 @@ func (o *OrderRepo) Delete(id int) error {
 		DELETE FROM order_items
 		WHERE order_id = $1
 `, id)
-
 	if err != nil {
 		tx.Rollback()
 		return err
 	}
 
 	err = tx.Commit()
-
 	if err != nil {
 		return err
 	}
@@ -286,14 +281,12 @@ func (o *OrderRepo) UpdateStatus(id int) error {
 		SET status = 'closed'
 		WHERE order_id = $1
 `, id)
-
 	if err != nil {
 		tx.Rollback()
 		return err
 	}
 
 	err = tx.Commit()
-
 	if err != nil {
 		return err
 	}
