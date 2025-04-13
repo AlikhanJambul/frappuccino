@@ -36,19 +36,3 @@ Username: latte
 Password: latte
 
 Click Save, and you're connected! 🎉
-
-
-
-
-**query for period**
-
-SELECT
-  DATE_TRUNC('month', created_at) AS month,
-  COUNT(*) AS order_count,
-  SUM(total_amount) AS total_revenue
-FROM
-  orders
-GROUP BY
-  month
-ORDER BY
-  month;
